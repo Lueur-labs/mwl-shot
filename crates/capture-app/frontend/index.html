@@ -2,25 +2,151 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <title>Capture MCP</title>
+    <title>Capture MCP — Overlay</title>
     <style>
-      body { font-family: -apple-system, sans-serif; margin: 16px; background: #1e1e1e; color: #eee; }
-      h1 { font-size: 18px; }
-      button { margin: 4px 4px 4px 0; padding: 8px 12px; cursor: pointer; }
-      #preview img { max-width: 100%; margin-top: 12px; border: 1px solid #444; }
-      #status { margin-top: 8px; font-size: 13px; color: #9ecbff; word-break: break-all; }
-      #windows { margin-top: 12px; font-size: 12px; max-height: 160px; overflow: auto; background: #2a2a2a; padding: 8px; }
+      :root {
+        font-family: -apple-system, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { height: 100%; overflow: hidden; }
+      body { background: #0b0d10; }
+
+      .desktop {
+        position: relative;
+        width: 100vw; height: 100vh;
+        background:
+          radial-gradient(1200px 700px at 20% 15%, #7fa8d9 0%, rgba(127,168,217,0) 55%),
+          radial-gradient(1000px 800px at 85% 80%, #d9a77f 0%, rgba(217,167,127,0) 55%),
+          linear-gradient(160deg, #b8c6d8 0%, #8fa3bd 45%, #a4b3c6 100%);
+        overflow: hidden;
+      }
+
+      #overlay { position: absolute; inset: 0; cursor: crosshair; touch-action: none; }
+      #veil {
+        position: absolute; background: transparent;
+        box-shadow: 0 0 0 9999px rgba(120, 128, 140, 0.28);
+        pointer-events: none;
+      }
+      #selection {
+        position: absolute; border: none; outline: none; background: transparent;
+        display: none; cursor: move;
+      }
+      #dashSvg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+
+      #sizeTag {
+        position: absolute; font-size: 11px; font-weight: 600; color: #f5f5f7;
+        background: rgba(28, 28, 30, 0.85); padding: 3px 8px; border-radius: 6px;
+        display: none; pointer-events: none; white-space: nowrap; z-index: 6;
+      }
+
+      #toolbar {
+        position: absolute; display: none; align-items: center; gap: 2px;
+        height: 34px; padding: 0 6px;
+        background: rgba(28, 28, 30, 0.82);
+        backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+        border: 1px solid rgba(255,255,255,0.10); border-radius: 10px;
+        box-shadow: 0 10px 28px rgba(0,0,0,.35); z-index: 8; white-space: nowrap;
+      }
+      .tb-btn {
+        display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px;
+        border: none; border-radius: 6px; background: transparent; color: #d8d8dc;
+        font: 500 12px/1 -apple-system, "SF Pro Text", system-ui, sans-serif; cursor: pointer;
+      }
+      .tb-btn:hover { background: rgba(255,255,255,0.10); }
+      .tb-btn.active { color: #4da3ff; background: rgba(77,163,255,0.14); }
+      .tb-btn svg { width: 13px; height: 13px; flex: none; }
+      .tb-sep { width: 1px; height: 16px; background: rgba(255,255,255,0.15); margin: 0 4px; }
+
+      .tb-toggle {
+        display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px;
+        border-radius: 6px; border: none; background: transparent; cursor: pointer;
+        color: #d8d8dc; font: 500 12px/1 -apple-system, "SF Pro Text", system-ui, sans-serif;
+      }
+      .tb-toggle:hover { background: rgba(255,255,255,0.10); }
+      .pill {
+        width: 26px; height: 15px; border-radius: 999px; background: rgba(255,255,255,0.18);
+        position: relative; transition: background .15s ease; flex: none;
+      }
+      .pill::after {
+        content: ""; position: absolute; top: 1.5px; left: 2px; width: 12px; height: 12px;
+        border-radius: 50%; background: #fff; transition: transform .15s ease;
+      }
+      .tb-toggle.on .pill { background: #34a853; }
+      .tb-toggle.on .pill::after { transform: translateX(10px); }
+      .tb-cancel { color: #ff6b6b !important; }
+
+      #flash {
+        position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none;
+        transition: opacity .35s ease; z-index: 20;
+      }
+      #flash.go { opacity: .85; transition: none; }
+
+      #winPanel {
+        position: absolute; right: 12px; top: 12px; width: 260px; max-height: 70%;
+        overflow: auto; background: rgba(28,28,30,.92); border: 1px solid rgba(255,255,255,.10);
+        border-radius: 10px; padding: 8px; z-index: 7; display: none; color: #e5e5ea; font-size: 12px;
+      }
+      #winPanel h2 { font-size: 12px; margin: 2px 4px 8px; color: #9ecbff; }
+      #winPanel .win-row {
+        display: flex; align-items: center; gap: 6px; padding: 5px 6px; border-radius: 6px; cursor: pointer;
+      }
+      #winPanel .win-row:hover { background: rgba(255,255,255,0.10); }
+      #winPanel .win-row.targeted { outline: 2px solid #4da3ff; }
+
+      #hint {
+        position: absolute; left: 50%; top: 26px; transform: translateX(-50%);
+        background: rgba(28,28,30,.82); color: #f5f5f7; padding: 8px 14px; border-radius: 10px;
+        font-size: 12.5px; z-index: 9; backdrop-filter: blur(14px); pointer-events: none; white-space: nowrap;
+      }
+      #capturedMsg {
+        position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
+        background: rgba(28,28,30,.9); color: #7ee787; padding: 8px 16px; border-radius: 10px;
+        font-size: 13px; font-weight: 600; z-index: 9; display: none; max-width: 90%;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      }
+      #lastShot {
+        position: absolute; right: 12px; bottom: 12px; max-width: 180px; max-height: 120px;
+        border: 1px solid rgba(255,255,255,.25); border-radius: 8px; display: none; z-index: 9;
+        box-shadow: 0 8px 24px rgba(0,0,0,.4);
+      }
     </style>
   </head>
   <body>
-    <h1>Capture MCP</h1>
-    <div>
-      <button id="btn-full">Capturer l'écran</button>
-      <button id="btn-windows">Lister les fenêtres</button>
+    <div class="desktop" id="desktop">
+      <div id="overlay">
+        <div id="veil"></div>
+        <div id="selection"></div>
+        <div id="sizeTag"></div>
+        <div id="toolbar">
+          <button class="tb-btn active" id="modeSel" title="Mode sélection">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2h12v12H2z" stroke-dasharray="3 2.5"/></svg>Sélection
+          </button>
+          <button class="tb-btn" id="modeWin" title="Mode fenêtre">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2 6h12"/></svg>Fenêtre
+          </button>
+          <button class="tb-btn" id="modeFull" title="Mode plein écran">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5"/><path d="M5 1.5v13M1.5 5h13" opacity=".5"/></svg>Écran
+          </button>
+          <span class="tb-sep"></span>
+          <button class="tb-toggle on" id="detectBtn" title="Détection des zones : la sélection s'aligne sur les bords des fenêtres">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 1.5 14 8 8 14.5 2 8z"/><circle cx="8" cy="8" r="1.6" fill="currentColor" stroke="none"/></svg>Détection des zones<span class="pill"></span>
+          </button>
+          <span class="tb-sep"></span>
+          <button class="tb-btn tb-cancel" id="cancelBtn" title="Annuler la capture">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>
+          </button>
+          <button class="tb-btn" id="captureBtn" style="color:#4da3ff" title="Capturer">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="3"/><rect x="1.5" y="4" width="13" height="8" rx="1.5"/></svg>Capturer
+          </button>
+        </div>
+        <div id="winPanel"><h2>Fenêtres détectées</h2><div id="winList"></div></div>
+      </div>
+      <div id="flash"></div>
+      <div id="hint">Glissez pour délimiter la zone · tirez un bord pointillé pour redimensionner · la détection des zones aligne la sélection sur les fenêtres</div>
+      <div id="capturedMsg">✓ Capture effectuée</div>
+      <img id="lastShot" alt="Dernière capture" />
     </div>
-    <div id="windows"></div>
-    <div id="status"></div>
-    <div id="preview"></div>
     <script src="./app.js"></script>
   </body>
 </html>

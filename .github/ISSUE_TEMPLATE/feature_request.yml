@@ -1,0 +1,64 @@
+name: Demande de fonctionnalité
+description: Proposer une amélioration, un outil MCP ou une nouvelle plateforme
+title: "[feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Décrivez l'usage visé avant la solution technique. Une seule proposition par issue.
+
+  - type: dropdown
+    id: perimetre
+    attributes:
+      label: Périmètre
+      options:
+        - capture-core (bibliothèque, providers)
+        - capture-mcp (outils exposés aux clients IA)
+        - capture-app (interface Tauri)
+        - support Windows
+        - support Linux (Wayland / X11)
+        - documentation ou CI
+    validations:
+      required: true
+
+  - type: textarea
+    id: besoin
+    attributes:
+      label: Besoin
+      description: Quel problème rencontrez-vous, ou quel usage n'est pas couvert aujourd'hui ?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposition
+    attributes:
+      label: Proposition
+      description: Comportement attendu, entrées et sorties, changement éventuel d'un outil MCP.
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives envisagées
+      description: Contournement actuel, autre approche, projet équivalent.
+
+  - type: dropdown
+    id: compatibilite
+    attributes:
+      label: Impact sur le contrat MCP
+      options:
+        - Aucun (nouvel outil ou comportement additif)
+        - Modification d'un outil existant
+        - Rupture de compatibilité pour les clients
+        - Je ne sais pas
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution
+      options:
+        - label: J'ai vérifié qu'aucune issue existante ne couvre cette demande
+          required: true
+        - label: Je peux proposer une pull request pour l'implémenter

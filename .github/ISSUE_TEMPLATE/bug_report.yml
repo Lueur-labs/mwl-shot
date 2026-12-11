@@ -1,0 +1,90 @@
+name: Rapport de bug
+description: Signaler un comportement inattendu dans capture-core, capture-mcp, l'app Tauri ou la CI
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Un bug par issue. Vérifiez d'abord les issues existantes, puis donnez assez de
+        détails pour reproduire le problème.
+
+  - type: dropdown
+    id: composant
+    attributes:
+      label: Composant
+      options:
+        - capture-core (bibliothèque, providers)
+        - capture-mcp (serveur MCP et outils)
+        - capture-app (interface Tauri)
+        - CI / workflow
+        - autre ou je ne sais pas
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version ou commit
+      description: Sortie de `git rev-parse --short HEAD`, ou version de la release.
+      placeholder: 0.1.0 (a1b2c3d)
+    validations:
+      required: true
+
+  - type: input
+    id: systeme
+    attributes:
+      label: Système
+      description: OS et version, architecture, et version de Rust si elle diffère de la stable.
+      placeholder: macOS 15.2 (Apple Silicon) / Windows 11 / Ubuntu 24.04
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Étapes de reproduction
+      placeholder: |
+        1. cargo run --release -p capture-mcp
+        2. envoyer tools/call capture_region avec {"x":10,"y":10,"width":200,"height":120}
+        3. observer la réponse JSON-RPC
+    validations:
+      required: true
+
+  - type: textarea
+    id: attendu
+    attributes:
+      label: Résultat attendu
+    validations:
+      required: true
+
+  - type: textarea
+    id: obtenu
+    attributes:
+      label: Résultat obtenu
+      description: Message d'erreur, code de sortie, ou description de l'image produite.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs et échanges MCP
+      description: JSON-RPC échangé, stderr, sortie de `cargo test`. Retirez les chemins personnels.
+      render: shell
+
+  - type: textarea
+    id: contexte
+    attributes:
+      label: Contexte supplémentaire
+      description: Configuration Claude Desktop, permissions macOS d'enregistrement d'écran, capture PNG, autres issues liées.
+
+  - type: checkboxes
+    id: verifications
+    attributes:
+      label: Vérifications
+      options:
+        - label: J'ai cherché une issue existante traitant du même problème
+          required: true
+        - label: J'ai reproduit le problème sur la dernière version de `main`
+          required: true

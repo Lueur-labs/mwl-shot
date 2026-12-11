@@ -110,6 +110,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let quit_item = MenuItem::with_id(app, "quit", "Quitter", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&capture_item, &quit_item])?;
     TrayIconBuilder::new()
+        .icon_templated(tauri::include_image!("icons/tray-template.png"))
         .tooltip("Capture MCP")
         .menu(&menu)
         .on_menu_event(|app, event| match event.id().as_ref() {

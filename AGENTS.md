@@ -4,6 +4,9 @@ Consignes pour tout agent qui modifie ce dépôt. Elles complètent
 [CONTRIBUTING.md](CONTRIBUTING.md), [CONVENTIONS.md](CONVENTIONS.md) et
 [SECURITY.md](SECURITY.md), qui restent les sources de vérité pour les humains.
 
+Le *pourquoi* des choix techniques vit dans [docs/adr/](docs/adr/) : le lire avant de toucher un
+invariant.
+
 ## Commandes
 
 ```bash
@@ -41,6 +44,25 @@ cargo tauri dev                   # interface Tauri, hors CI
   ≈ 0,4 Mo en release).
 - **Langue** : documentation, messages de commit et issues en français ; identifiants de code et
   du protocole MCP en anglais (`capture_region`, `windowId`, `outputDir`).
+
+## Décisions (ADR)
+
+Une décision structurante se consigne dans `docs/adr/` : un fichier court par décision, qui dit
+le contexte, les options étudiées, le choix et ses conséquences. Voir
+[0001](docs/adr/0001-consigner-les-decisions-architecture.md).
+
+Déclencheur : la décision est coûteuse à inverser — contrat MCP, frontière `CaptureProvider`,
+stratégie de fusion, schéma de la CI, ajout d'une plateforme ou d'une dépendance, emplacement et
+nommage des sorties. Le reste se règle en revue de PR, sans ADR.
+
+- Format : `docs/adr/NNNN-slug.md`, en français, une page au plus ; le numéro est le plus grand
+  existant plus un et ne se réutilise jamais.
+- Un ADR s'ajoute dans la PR qui applique la décision, jamais après coup ; cette PR le cite
+  (`Réf. ADR 0001`) dès qu'elle touche un invariant.
+- Un ADR accepté ne se modifie pas : un changement de décision crée le suivant et passe l'ancien
+  en `Statut : remplacé par NNNN`.
+- Un ADR que le code contredit est un défaut : soit le code revient à l'ADR, soit un nouvel ADR
+  tranche.
 
 ## Git
 

@@ -15,6 +15,8 @@ Ouvrez une issue avec le template « Rapport de bug ». Un rapport exploitable c
 Vérifiez d'abord les issues existantes pour éviter les doublons. Pour une capture qui ne
 correspond pas à la zone demandée, joignez le PNG produit dans `~/Pictures/Captures-MCP/`.
 
+Une vulnérabilité ne se signale pas en issue publique : voir [SECURITY.md](SECURITY.md).
+
 ## Proposer une fonctionnalité
 
 Ouvrez une issue avec le template « Demande de fonctionnalité » en décrivant l'usage visé,
@@ -25,6 +27,17 @@ les modifie doit expliquer la compatibilité avec les clients existants (Claude 
 
 ## Proposer du code
 
+### 0. Ouvrir une issue d'abord
+
+Aucune PR sans issue : elle porte le contexte, la reproduction ou le besoin, et sert de fil de
+discussion avant d'écrire du code. Utilisez le template « Rapport de bug » ou « Demande de
+fonctionnalité », attendez l'accord sur le principe, puis la PR référence l'issue avec
+`Closes #<numéro>` — ce qui la ferme automatiquement à la fusion.
+
+Seules les tâches internes sans valeur de discussion (montée de dépendance, correction de
+faute dans la documentation) peuvent s'en passer, en l'indiquant explicitement dans la section
+« Issue liée » du template.
+
 ### 1. Préparer le dépôt
 
 ```bash
@@ -33,7 +46,8 @@ cd mwl-shot
 git switch -c fix/capture-region-x-negatif
 ```
 
-Nommez la branche par intention : `fix/…`, `feat/…`, `docs/…`.
+Nommez la branche par intention, avec les préfixes français : `correctif/…`, `ajout/…`,
+`doc/…`, `tache/…`, `secu/…`. Le détail est dans [CONVENTIONS.md](CONVENTIONS.md).
 
 ### 2. Développer
 
@@ -63,10 +77,14 @@ Le template de PR est prérempli. Ajoutez-y :
 
 - ce que fait la PR et pourquoi ;
 - les commandes exécutées pour la vérifier ;
-- `Closes #<numéro>` quand elle résout une issue.
+- `Closes #<numéro>` de l'issue ouverte à l'étape 0 ; sans ce lien, la PR est incomplète.
 
 Une PR traite un seul sujet. Les changements sans lien avec le correctif (renommage massif,
 reformatage global, mise à jour de dépendances) vont dans une PR séparée.
+
+Le dépôt fusionne en **merge commit** : tous les commits de votre branche arrivent sur `main`
+tels quels. Nettoyez-la avant d'ouvrir la PR (`git rebase -i origin/main`) pour ne garder que
+des commits cohérents, sans `wip`, `fix typo` ni reformatage accidentel.
 
 ## Ce que vérifie la CI
 
@@ -74,7 +92,7 @@ reformatage global, mise à jour de dépendances) vont dans une PR séparée.
 
 | Job | Runner | Contenu |
 | --- | --- | --- |
-| `cargo-test` | ubuntu-latest | `cargo test`, puis build release de `capture-mcp` |
+| `cargo-test` | ubuntu-latest | `cargo fmt --all --check`, `cargo test`, puis build release de `capture-mcp` |
 | `capture-macos` | macos-15 | `cargo test`, build release, puis smoke test MCP (`initialize`, `tools/list`, `capture_screen`, `capture_region`) et archivage des PNG |
 
 Deux conséquences pratiques :
@@ -85,15 +103,18 @@ Deux conséquences pratiques :
 
 ## Conventions de code
 
-- Rust stable, édition 2021 ; `cargo fmt` avant de committer.
+- Rust stable, édition 2021 ; `cargo fmt --all` avant de committer, et la CI refuse un
+  code non formaté (`cargo fmt --all --check`).
 - Pas de nouvelle dépendance sans justification : le projet vise des binaires légers
   (serveur MCP ≈ 0,4 Mo, aucune dépendance Node au runtime).
 - Le code spécifique à l'OS reste derrière le trait `CaptureProvider`
   (`crates/capture-core/src/provider.rs`) ; `platform.rs` est le seul point d'enregistrement
   des plateformes.
 - Commentaires et documentation en français, comme le reste du dépôt.
-- Messages de commit au format `type: description` (`fix:`, `feat:`, `docs:`, `chore:`),
-  en français, avec le numéro d'issue ou de PR quand il existe.
+- Messages de commit au format `préfixe: description`, avec les préfixes français (`ajout`,
+  `correctif`, `doc`, `style`, `refonte`, `perf`, `test`, `ci`, `secu`, `tache`), en français,
+  sans numéro de PR dans le sujet. Tableau complet et exemples dans
+  [CONVENTIONS.md](CONVENTIONS.md).
 
 ## Ajouter une plateforme
 
@@ -104,5 +125,5 @@ Deux conséquences pratiques :
 
 ## Licence
 
-Le dépôt est sous licence MIT. En soumettant une contribution, vous acceptez qu'elle soit
-distribuée sous cette licence.
+Le dépôt est sous licence GPL-3.0 (voir `LICENSE`). En soumettant une contribution, vous
+acceptez qu'elle soit distribuée sous cette licence.

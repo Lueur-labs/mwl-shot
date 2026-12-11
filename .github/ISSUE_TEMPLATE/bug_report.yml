@@ -1,6 +1,6 @@
 name: Rapport de bug
 description: Signaler un comportement inattendu dans capture-core, capture-mcp, l'app Tauri ou la CI
-title: "[bug] "
+title: "[anomalie] "
 labels: ["bug"]
 body:
   - type: markdown

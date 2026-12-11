@@ -92,7 +92,11 @@ pub fn sanitize_kind(kind: &str) -> String {
 
 pub fn build_capture_file_path(output_dir: Option<&str>, kind: &str) -> std::io::Result<PathBuf> {
     let dir = ensure_output_dir(output_dir)?;
-    let file = format!("capture-{}-{}.png", sanitize_kind(kind), timestamp(SystemTime::now()));
+    let file = format!(
+        "capture-{}-{}.png",
+        sanitize_kind(kind),
+        timestamp(SystemTime::now())
+    );
     Ok(dir.join(file))
 }
 
@@ -126,7 +130,10 @@ mod tests {
     #[test]
     fn env_var_overrides_default_dir() {
         env::set_var("CAPTURE_OUTPUT_DIR", "/tmp/capture-env-test");
-        assert_eq!(resolve_output_dir(None), PathBuf::from("/tmp/capture-env-test"));
+        assert_eq!(
+            resolve_output_dir(None),
+            PathBuf::from("/tmp/capture-env-test")
+        );
         assert_eq!(
             resolve_output_dir(Some("/tmp/explicit")),
             PathBuf::from("/tmp/explicit")

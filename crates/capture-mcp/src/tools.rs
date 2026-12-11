@@ -93,7 +93,9 @@ fn image_result(file_path: &str, mime_type: &str, label: &str) -> Value {
 }
 
 fn get_str(args: &Value, key: &str) -> Option<String> {
-    args.get(key).and_then(|v| v.as_str()).map(|s| s.to_string())
+    args.get(key)
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string())
 }
 
 fn get_u64(args: &Value, key: &str) -> Option<u64> {
@@ -105,9 +107,16 @@ fn get_i64(args: &Value, key: &str) -> Option<i64> {
 }
 
 pub fn call_tool(provider: &dyn CaptureProvider, name: &str, args: &Value) -> Value {
-    let args = if args.is_object() { args } else { &Value::Object(Default::default()) };
+    let args = if args.is_object() {
+        args
+    } else {
+        &Value::Object(Default::default())
+    };
     let output_dir = get_str(args, "outputDir");
-    let options = CaptureOptions { output_dir, display_id: get_u64(args, "display").map(|v| v as u32) };
+    let options = CaptureOptions {
+        output_dir,
+        display_id: get_u64(args, "display").map(|v| v as u32),
+    };
 
     match name {
         "capture_screen" => match provider.capture_full_screen(&options) {
@@ -122,8 +131,18 @@ pub fn call_tool(provider: &dyn CaptureProvider, name: &str, args: &Value) -> Va
             None => error_result("argument requis manquant : windowId"),
         },
         "capture_region" => {
-            let rect = match (get_i64(args, "x"), get_i64(args, "y"), get_u64(args, "width"), get_u64(args, "height")) {
-                (Some(x), Some(y), Some(w), Some(h)) if w > 0 && h > 0 => Rect { x, y, width: w as u32, height: h as u32 },
+            let rect = match (
+                get_i64(args, "x"),
+                get_i64(args, "y"),
+                get_u64(args, "width"),
+                get_u64(args, "height"),
+            ) {
+                (Some(x), Some(y), Some(w), Some(h)) if w > 0 && h > 0 => Rect {
+                    x,
+                    y,
+                    width: w as u32,
+                    height: h as u32,
+                },
                 _ => return error_result("arguments requis invalides : x, y, width, height"),
             };
             match provider.capture_region(rect, &options) {
@@ -132,15 +151,23 @@ pub fn call_tool(provider: &dyn CaptureProvider, name: &str, args: &Value) -> Va
             }
         }
         "capture_interactive" => match provider.capture_interactive(&options) {
-            Ok(r) => image_result(&r.file_path, &r.mime_type, "Capture interactive enregistrée"),
+            Ok(r) => image_result(
+                &r.file_path,
+                &r.mime_type,
+                "Capture interactive enregistrée",
+            ),
             Err(e) => error_result(&e.to_string()),
         },
         "list_windows" => match provider.list_windows() {
-            Ok(windows) => json!({ "content": [{ "type": "text", "text": serde_json::to_string_pretty(&windows).unwrap_or_default() }] }),
+            Ok(windows) => {
+                json!({ "content": [{ "type": "text", "text": serde_json::to_string_pretty(&windows).unwrap_or_default() }] })
+            }
             Err(e) => error_result(&e.to_string()),
         },
         "list_displays" => match provider.list_displays() {
-            Ok(displays) => json!({ "content": [{ "type": "text", "text": serde_json::to_string_pretty(&displays).unwrap_or_default() }] }),
+            Ok(displays) => {
+                json!({ "content": [{ "type": "text", "text": serde_json::to_string_pretty(&displays).unwrap_or_default() }] })
+            }
             Err(e) => error_result(&e.to_string()),
         },
         other => error_result(&format!("outil inconnu : {other}")),
@@ -162,26 +189,56 @@ mod tests {
     struct FakeProvider;
 
     impl CaptureProvider for FakeProvider {
-        fn platform(&self) -> &'static str { "fake" }
-        fn capture_full_screen(&self, _o: &CaptureOptions) -> Result<CaptureResult, CaptureError> {
-            let path = std::env::temp_dir().join(format!("capture-mcp-test-{}.png", std::process::id()));
-            std::fs::write(&path, PNG_1PX).unwrap();
-            Ok(CaptureResult { file_path: path.to_string_lossy().to_string(), mime_type: "image/png".into() })
+        fn platform(&self) -> &'static str {
+            "fake"
         }
-        fn capture_window(&self, _id: u64, _o: &CaptureOptions) -> Result<CaptureResult, CaptureError> {
+        fn capture_full_screen(&self, _o: &CaptureOptions) -> Result<CaptureResult, CaptureError> {
+            let path =
+                std::env::temp_dir().join(format!("capture-mcp-test-{}.png", std::process::id()));
+            std::fs::write(&path, PNG_1PX).unwrap();
+            Ok(CaptureResult {
+                file_path: path.to_string_lossy().to_string(),
+                mime_type: "image/png".into(),
+            })
+        }
+        fn capture_window(
+            &self,
+            _id: u64,
+            _o: &CaptureOptions,
+        ) -> Result<CaptureResult, CaptureError> {
             Err(CaptureError::Parse("non implémenté".into()))
         }
-        fn capture_region(&self, _r: Rect, _o: &CaptureOptions) -> Result<CaptureResult, CaptureError> {
+        fn capture_region(
+            &self,
+            _r: Rect,
+            _o: &CaptureOptions,
+        ) -> Result<CaptureResult, CaptureError> {
             Err(CaptureError::Parse("non implémenté".into()))
         }
         fn capture_interactive(&self, _o: &CaptureOptions) -> Result<CaptureResult, CaptureError> {
             Err(CaptureError::Parse("non implémenté".into()))
         }
         fn list_displays(&self) -> Result<Vec<DisplayInfo>, CaptureError> {
-            Ok(vec![DisplayInfo { id: 1, name: "Écran principal".into(), width: 2560, height: 1440, is_main: true }])
+            Ok(vec![DisplayInfo {
+                id: 1,
+                name: "Écran principal".into(),
+                width: 2560,
+                height: 1440,
+                is_main: true,
+            }])
         }
         fn list_windows(&self) -> Result<Vec<WindowInfo>, CaptureError> {
-            Ok(vec![WindowInfo { id: 42, title: "Terminal".into(), app: "Terminal".into(), bounds: Rect { x: 0, y: 0, width: 800, height: 600 } }])
+            Ok(vec![WindowInfo {
+                id: 42,
+                title: "Terminal".into(),
+                app: "Terminal".into(),
+                bounds: Rect {
+                    x: 0,
+                    y: 0,
+                    width: 800,
+                    height: 600,
+                },
+            }])
         }
     }
 
@@ -190,7 +247,14 @@ mod tests {
         let names: Vec<&str> = tool_defs().iter().map(|t| t.name).collect();
         assert_eq!(
             names,
-            vec!["capture_screen", "capture_window", "capture_region", "capture_interactive", "list_windows", "list_displays"]
+            vec![
+                "capture_screen",
+                "capture_window",
+                "capture_region",
+                "capture_interactive",
+                "list_windows",
+                "list_displays"
+            ]
         );
     }
 
@@ -201,7 +265,9 @@ mod tests {
         let content = res["content"].as_array().unwrap();
         assert_eq!(content[0]["type"], "image");
         assert_eq!(content[0]["mimeType"], "image/png");
-        let bytes = base64::engine::general_purpose::STANDARD.decode(content[0]["data"].as_str().unwrap()).unwrap();
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(content[0]["data"].as_str().unwrap())
+            .unwrap();
         assert_eq!(bytes, PNG_1PX);
     }
 
@@ -217,14 +283,20 @@ mod tests {
     fn provider_error_becomes_is_error() {
         let res = call_tool(&FakeProvider, "capture_window", &json!({ "windowId": 42 }));
         assert_eq!(res["isError"], true);
-        assert!(res["content"][0]["text"].as_str().unwrap().contains("non implémenté"));
+        assert!(res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("non implémenté"));
     }
 
     #[test]
     fn missing_required_arg_is_an_error() {
         let res = call_tool(&FakeProvider, "capture_window", &json!({}));
         assert_eq!(res["isError"], true);
-        assert!(res["content"][0]["text"].as_str().unwrap().contains("windowId"));
+        assert!(res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("windowId"));
     }
 
     #[test]

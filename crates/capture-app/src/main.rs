@@ -29,20 +29,40 @@ fn read_capture(file_path: &str) -> Result<CaptureReply, String> {
 
 #[tauri::command]
 fn capture_full(state: State<'_, AppState>) -> Result<CaptureReply, String> {
-    let result = state.provider.capture_full_screen(&CaptureOptions::default()).map_err(|e| e.to_string())?;
+    let result = state
+        .provider
+        .capture_full_screen(&CaptureOptions::default())
+        .map_err(|e| e.to_string())?;
     read_capture(&result.file_path)
 }
 
 #[tauri::command]
-fn capture_region(state: State<'_, AppState>, x: i64, y: i64, width: u32, height: u32) -> Result<CaptureReply, String> {
-    let rect = Rect { x, y, width, height };
-    let result = state.provider.capture_region(rect, &CaptureOptions::default()).map_err(|e| e.to_string())?;
+fn capture_region(
+    state: State<'_, AppState>,
+    x: i64,
+    y: i64,
+    width: u32,
+    height: u32,
+) -> Result<CaptureReply, String> {
+    let rect = Rect {
+        x,
+        y,
+        width,
+        height,
+    };
+    let result = state
+        .provider
+        .capture_region(rect, &CaptureOptions::default())
+        .map_err(|e| e.to_string())?;
     read_capture(&result.file_path)
 }
 
 #[tauri::command]
 fn capture_window(state: State<'_, AppState>, window_id: u64) -> Result<CaptureReply, String> {
-    let result = state.provider.capture_window(window_id, &CaptureOptions::default()).map_err(|e| e.to_string())?;
+    let result = state
+        .provider
+        .capture_window(window_id, &CaptureOptions::default())
+        .map_err(|e| e.to_string())?;
     read_capture(&result.file_path)
 }
 
@@ -58,9 +78,13 @@ fn list_displays(state: State<'_, AppState>) -> Result<Vec<DisplayInfo>, String>
 
 #[tauri::command]
 fn prepare_overlay(state: State<'_, AppState>, app: AppHandle) -> Result<String, String> {
-    let result = state.provider.capture_full_screen(&CaptureOptions::default()).map_err(|e| e.to_string())?;
+    let result = state
+        .provider
+        .capture_full_screen(&CaptureOptions::default())
+        .map_err(|e| e.to_string())?;
     let bytes = std::fs::read(&result.file_path).map_err(|e| e.to_string())?;
-    *state.background.lock().unwrap() = Some(base64::engine::general_purpose::STANDARD.encode(bytes));
+    *state.background.lock().unwrap() =
+        Some(base64::engine::general_purpose::STANDARD.encode(bytes));
     if let Some(window) = app.get_webview_window("main") {
         window.show().map_err(|e| e.to_string())?;
         let _ = window.set_focus();
@@ -111,7 +135,10 @@ fn main() {
     };
 
     tauri::Builder::default()
-        .manage(AppState { provider, background: Mutex::new(None) })
+        .manage(AppState {
+            provider,
+            background: Mutex::new(None),
+        })
         .invoke_handler(tauri::generate_handler![
             capture_full,
             capture_region,

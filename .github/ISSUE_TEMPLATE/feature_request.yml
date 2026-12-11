@@ -1,6 +1,6 @@
 name: Demande de fonctionnalité
 description: Proposer une amélioration, un outil MCP ou une nouvelle plateforme
-title: "[feature] "
+title: "[amelioration] "
 labels: ["enhancement"]
 body:
   - type: markdown

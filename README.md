@@ -85,8 +85,10 @@ cargo tauri dev        # mode développement
 cargo tauri build      # binaire + packagage (dmg sur macOS)
 ```
 
-Boutons : capture de l'écran complet, liste des fenêtres puis capture d'une fenêtre par clic.
-Une icône dans la barre de menu (tray) permet aussi de capturer l'écran.
+L'app démarre dans la barre de menu (tray). « Ouvrir la capture » prend une capture
+plein écran (servant de fond) puis affiche l'**overlay transparent plein écran** :
+sélection en pointillés, détection des zones, modes Sélection / Fenêtre / Écran.
+`Échap` ou « Annuler » masque l'overlay.
 
 ## Roadmap multi-plateforme
 

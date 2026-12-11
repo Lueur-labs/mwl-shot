@@ -242,10 +242,13 @@
     detectBtn.classList.toggle("on", detect);
   };
 
-  document.getElementById("cancelBtn").onclick = () => {
+  async function cancelAndHide() {
     rect = null; targetedWindowId = null;
     setMode("selection"); hideAll();
-  };
+    try { await invoke("hide_overlay"); } catch { }
+  }
+  document.getElementById("cancelBtn").onclick = cancelAndHide;
+  window.addEventListener("keydown", (e) => { if (e.key === "Escape") cancelAndHide(); });
 
   document.getElementById("captureBtn").onclick = async () => {
     try {
@@ -279,6 +282,16 @@
 
   window.addEventListener("resize", () => { if (rect) render(); });
 
-  setMode("selection");
-  loadWindows();
+  (async () => {
+    try {
+      const bg = await invoke("get_background");
+      if (bg) {
+        document.getElementById("desktop").style.backgroundImage =
+          "url(data:image/png;base64," + bg + ")";
+        document.getElementById("desktop").style.backgroundSize = "cover";
+      }
+    } catch { }
+    setMode("selection");
+    loadWindows();
+  })();
 })();

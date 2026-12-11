@@ -79,7 +79,7 @@ pub struct MacOsCaptureProvider;
 
 impl CaptureProvider for MacOsCaptureProvider {
     fn platform(&self) -> &'static str {
-        "darwin"
+        "macos"
     }
 
     fn capture_full_screen(&self, options: &CaptureOptions) -> CaptureResultT<CaptureResult> {

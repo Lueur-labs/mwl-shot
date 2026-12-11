@@ -8,15 +8,11 @@ captures et recevoir les images directement.
 
 ## Aperçu
 
-Interface (overlay de capture plein écran) :
+L'application en mode capture (overlay plein écran, image de la maquette interactive `mockups/app-mockup.html`) :
 
-![Interface de l'app — overlay de capture](mockups/app-mockup.png)
+![Maquette de l'overlay de capture](mockups/overlay-capture.png)
 
-Vraies captures produites par la CI sur un runner macOS (job `capture-macos`, via `screencapture`) :
-
-![Capture plein écran réelle — runner macOS CI](mockups/capture-ecran-ci.png)
-
-![Capture de zone 200×120 réelle — runner macOS CI](mockups/capture-zone-ci.png)
+(Les vraies captures du runner macOS CI restent téléchargeables en artifact `captures-macos-ci`.)
 
 - **Plateforme v1 : macOS** (via `screencapture` / `osascript` / `system_profiler`, aucun code natif requis)
 - **Roadmap : Windows, puis Linux** (voir ci-dessous)

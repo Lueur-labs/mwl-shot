@@ -53,7 +53,10 @@ pub fn handle_message(line: &str, provider: &dyn CaptureProvider) -> Option<Stri
         "tools/call" => {
             let params = msg.get("params").cloned().unwrap_or(Value::Null);
             let name = params.get("name").and_then(|n| n.as_str()).unwrap_or("");
-            let arguments = params.get("arguments").cloned().unwrap_or_else(|| json!({}));
+            let arguments = params
+                .get("arguments")
+                .cloned()
+                .unwrap_or_else(|| json!({}));
             call_tool(provider, name, &arguments)
         }
         _ => return Some(error_response(id, -32601, "Method not found").to_string()),
@@ -70,24 +73,52 @@ mod tests {
     struct FakeProvider;
 
     impl CaptureProvider for FakeProvider {
-        fn platform(&self) -> &'static str { "fake" }
-        fn capture_full_screen(&self, _o: &CaptureOptions) -> Result<CaptureResult, CaptureError> {
-            Err(CaptureError::Parse("capture indisponible sur cette plateforme".into()))
+        fn platform(&self) -> &'static str {
+            "fake"
         }
-        fn capture_window(&self, _id: u64, _o: &CaptureOptions) -> Result<CaptureResult, CaptureError> {
+        fn capture_full_screen(&self, _o: &CaptureOptions) -> Result<CaptureResult, CaptureError> {
+            Err(CaptureError::Parse(
+                "capture indisponible sur cette plateforme".into(),
+            ))
+        }
+        fn capture_window(
+            &self,
+            _id: u64,
+            _o: &CaptureOptions,
+        ) -> Result<CaptureResult, CaptureError> {
             Err(CaptureError::Parse("non implémenté".into()))
         }
-        fn capture_region(&self, _r: Rect, _o: &CaptureOptions) -> Result<CaptureResult, CaptureError> {
+        fn capture_region(
+            &self,
+            _r: Rect,
+            _o: &CaptureOptions,
+        ) -> Result<CaptureResult, CaptureError> {
             Err(CaptureError::Parse("non implémenté".into()))
         }
         fn capture_interactive(&self, _o: &CaptureOptions) -> Result<CaptureResult, CaptureError> {
             Err(CaptureError::Parse("non implémenté".into()))
         }
         fn list_displays(&self) -> Result<Vec<DisplayInfo>, CaptureError> {
-            Ok(vec![DisplayInfo { id: 1, name: "Main".into(), width: 2560, height: 1440, is_main: true }])
+            Ok(vec![DisplayInfo {
+                id: 1,
+                name: "Main".into(),
+                width: 2560,
+                height: 1440,
+                is_main: true,
+            }])
         }
         fn list_windows(&self) -> Result<Vec<WindowInfo>, CaptureError> {
-            Ok(vec![WindowInfo { id: 7, title: "Code".into(), app: "Code".into(), bounds: Rect { x: 0, y: 0, width: 1, height: 1 } }])
+            Ok(vec![WindowInfo {
+                id: 7,
+                title: "Code".into(),
+                app: "Code".into(),
+                bounds: Rect {
+                    x: 0,
+                    y: 0,
+                    width: 1,
+                    height: 1,
+                },
+            }])
         }
     }
 
@@ -112,7 +143,12 @@ mod tests {
         let line = r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#;
         let out = handle_message(line, &FakeProvider).unwrap();
         let v: Value = serde_json::from_str(&out).unwrap();
-        let names: Vec<&str> = v["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
+        let names: Vec<&str> = v["result"]["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| t["name"].as_str().unwrap())
+            .collect();
         assert_eq!(names.len(), 6);
         assert!(names.contains(&"capture_screen"));
     }
@@ -122,7 +158,10 @@ mod tests {
         let line = r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"list_windows","arguments":{}}}"#;
         let out = handle_message(line, &FakeProvider).unwrap();
         let v: Value = serde_json::from_str(&out).unwrap();
-        assert!(v["result"]["content"][0]["text"].as_str().unwrap().contains("Code"));
+        assert!(v["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Code"));
     }
 
     #[test]

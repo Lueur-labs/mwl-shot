@@ -34,8 +34,13 @@ pub type CaptureResultT<T> = Result<T, CaptureError>;
 pub trait CaptureProvider: Send + Sync {
     fn platform(&self) -> &'static str;
     fn capture_full_screen(&self, options: &CaptureOptions) -> CaptureResultT<CaptureResult>;
-    fn capture_window(&self, window_id: u64, options: &CaptureOptions) -> CaptureResultT<CaptureResult>;
-    fn capture_region(&self, rect: Rect, options: &CaptureOptions) -> CaptureResultT<CaptureResult>;
+    fn capture_window(
+        &self,
+        window_id: u64,
+        options: &CaptureOptions,
+    ) -> CaptureResultT<CaptureResult>;
+    fn capture_region(&self, rect: Rect, options: &CaptureOptions)
+        -> CaptureResultT<CaptureResult>;
     fn capture_interactive(&self, options: &CaptureOptions) -> CaptureResultT<CaptureResult>;
     fn list_displays(&self) -> CaptureResultT<Vec<DisplayInfo>>;
     fn list_windows(&self) -> CaptureResultT<Vec<WindowInfo>>;

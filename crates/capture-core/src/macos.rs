@@ -86,28 +86,48 @@ impl CaptureProvider for MacOsCaptureProvider {
         let file = build_capture_file_path(options.output_dir.as_deref(), "ecran")?;
         let args = args_for_full_screen(file.to_str().unwrap_or_default(), options.display_id);
         run_command("screencapture", &args)?;
-        Ok(CaptureResult { file_path: file.to_string_lossy().to_string(), mime_type: "image/png".to_string() })
+        Ok(CaptureResult {
+            file_path: file.to_string_lossy().to_string(),
+            mime_type: "image/png".to_string(),
+        })
     }
 
-    fn capture_window(&self, window_id: u64, options: &CaptureOptions) -> CaptureResultT<CaptureResult> {
+    fn capture_window(
+        &self,
+        window_id: u64,
+        options: &CaptureOptions,
+    ) -> CaptureResultT<CaptureResult> {
         let file = build_capture_file_path(options.output_dir.as_deref(), "fenetre")?;
         let args = args_for_window(window_id, file.to_str().unwrap_or_default());
         run_command("screencapture", &args)?;
-        Ok(CaptureResult { file_path: file.to_string_lossy().to_string(), mime_type: "image/png".to_string() })
+        Ok(CaptureResult {
+            file_path: file.to_string_lossy().to_string(),
+            mime_type: "image/png".to_string(),
+        })
     }
 
-    fn capture_region(&self, rect: Rect, options: &CaptureOptions) -> CaptureResultT<CaptureResult> {
+    fn capture_region(
+        &self,
+        rect: Rect,
+        options: &CaptureOptions,
+    ) -> CaptureResultT<CaptureResult> {
         let file = build_capture_file_path(options.output_dir.as_deref(), "zone")?;
         let args = args_for_region(rect, file.to_str().unwrap_or_default());
         run_command("screencapture", &args)?;
-        Ok(CaptureResult { file_path: file.to_string_lossy().to_string(), mime_type: "image/png".to_string() })
+        Ok(CaptureResult {
+            file_path: file.to_string_lossy().to_string(),
+            mime_type: "image/png".to_string(),
+        })
     }
 
     fn capture_interactive(&self, options: &CaptureOptions) -> CaptureResultT<CaptureResult> {
         let file = build_capture_file_path(options.output_dir.as_deref(), "selection")?;
         let args = args_for_interactive(file.to_str().unwrap_or_default());
         run_command("screencapture", &args)?;
-        Ok(CaptureResult { file_path: file.to_string_lossy().to_string(), mime_type: "image/png".to_string() })
+        Ok(CaptureResult {
+            file_path: file.to_string_lossy().to_string(),
+            mime_type: "image/png".to_string(),
+        })
     }
 
     fn list_displays(&self) -> CaptureResultT<Vec<DisplayInfo>> {
@@ -135,8 +155,8 @@ impl CaptureProvider for MacOsCaptureProvider {
             height: Option<u32>,
             spdisplays_main: Option<String>,
         }
-        let parsed: Profiler = serde_json::from_str(&stdout)
-            .map_err(|e| CaptureError::Parse(e.to_string()))?;
+        let parsed: Profiler =
+            serde_json::from_str(&stdout).map_err(|e| CaptureError::Parse(e.to_string()))?;
         let empty: Vec<Ndv> = Vec::new();
         let entries = parsed.displays.first().map(|d| &d.ndvs).unwrap_or(&empty);
         let displays = entries
@@ -157,10 +177,15 @@ impl CaptureProvider for MacOsCaptureProvider {
     fn list_windows(&self) -> CaptureResultT<Vec<WindowInfo>> {
         let stdout = run_command(
             "osascript",
-            &["-l".to_string(), "JavaScript".to_string(), "-e".to_string(), LIST_WINDOWS_JXA.to_string()],
+            &[
+                "-l".to_string(),
+                "JavaScript".to_string(),
+                "-e".to_string(),
+                LIST_WINDOWS_JXA.to_string(),
+            ],
         )?;
-        let windows: Vec<WindowInfo> = serde_json::from_str(&stdout)
-            .map_err(|e| CaptureError::Parse(e.to_string()))?;
+        let windows: Vec<WindowInfo> =
+            serde_json::from_str(&stdout).map_err(|e| CaptureError::Parse(e.to_string()))?;
         Ok(windows)
     }
 }
@@ -171,7 +196,10 @@ mod tests {
 
     #[test]
     fn full_screen_defaults_to_main_display() {
-        assert_eq!(args_for_full_screen("/tmp/a.png", None), vec!["-x", "/tmp/a.png"]);
+        assert_eq!(
+            args_for_full_screen("/tmp/a.png", None),
+            vec!["-x", "/tmp/a.png"]
+        );
     }
 
     #[test]
@@ -184,12 +212,20 @@ mod tests {
 
     #[test]
     fn window_by_id() {
-        assert_eq!(args_for_window(42, "/tmp/w.png"), vec!["-x", "-l42", "/tmp/w.png"]);
+        assert_eq!(
+            args_for_window(42, "/tmp/w.png"),
+            vec!["-x", "-l42", "/tmp/w.png"]
+        );
     }
 
     #[test]
     fn region_rect() {
-        let rect = Rect { x: 10, y: 20, width: 300, height: 200 };
+        let rect = Rect {
+            x: 10,
+            y: 20,
+            width: 300,
+            height: 200,
+        };
         assert_eq!(
             args_for_region(rect, "/tmp/r.png"),
             vec!["-x", "-R10,20,300,200", "/tmp/r.png"]
@@ -198,6 +234,9 @@ mod tests {
 
     #[test]
     fn interactive() {
-        assert_eq!(args_for_interactive("/tmp/i.png"), vec!["-x", "-i", "/tmp/i.png"]);
+        assert_eq!(
+            args_for_interactive("/tmp/i.png"),
+            vec!["-x", "-i", "/tmp/i.png"]
+        );
     }
 }

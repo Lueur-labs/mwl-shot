@@ -1,8 +1,20 @@
 # Capture MCP
 
+[![tests](https://github.com/Lueur-labs/mwl-shot/actions/workflows/tests.yml/badge.svg)](https://github.com/Lueur-labs/mwl-shot/actions/workflows/tests.yml)
+
 Application de capture d'écran **compatible MCP** (Model Context Protocol), écrite en **Rust**
 pour être la plus légère possible : un assistant IA (Claude Desktop, etc.) peut déclencher des
 captures et recevoir les images directement.
+
+## Aperçu
+
+Interface (overlay de capture plein écran) :
+
+![Interface de l'app — overlay de capture](mockups/app-mockup.png)
+
+Exemple de capture produite (enregistrée dans `~/Pictures/Captures-MCP/`) :
+
+![Exemple de capture d'écran](mockups/exemple-capture.png)
 
 - **Plateforme v1 : macOS** (via `screencapture` / `osascript` / `system_profiler`, aucun code natif requis)
 - **Roadmap : Windows, puis Linux** (voir ci-dessous)
@@ -40,6 +52,15 @@ présentes nativement sur macOS).
 ```bash
 cargo build --release     # cœur + serveur MCP
 cargo test                # 24 tests unitaires
+```
+
+Les tests tournent **automatiquement** à chaque push/PR sur `main`
+(workflow `.github/workflows/tests.yml`, runner ubuntu : `cargo test` + build release du serveur MCP).
+
+Pour tester les **vraies captures sur macOS** (hors CI, sur un Mac) :
+
+```bash
+./scripts/test_capture_macos.sh
 ```
 
 ## Utiliser comme serveur MCP (IA)

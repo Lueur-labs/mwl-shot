@@ -1,0 +1,60 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  REPO_URL: https://github.com/Lueur-labs/mwl-shot.git
+
+jobs:
+  cargo-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (dépôt au format sha256)
+        run: |
+          git init --object-format=sha256 .
+          git fetch --depth=1 "$REPO_URL" "${{ github.event.pull_request.head.sha || github.sha }}"
+          git checkout FETCH_HEAD
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Tests unitaires
+        run: cargo test
+      - name: Build du serveur MCP (release)
+        run: cargo build --release -p capture-mcp
+
+  capture-macos:
+    runs-on: macos-15
+    steps:
+      - name: Checkout (dépôt au format sha256)
+        run: |
+          git init --object-format=sha256 .
+          git fetch --depth=1 "$REPO_URL" "${{ github.event.pull_request.head.sha || github.sha }}"
+          git checkout FETCH_HEAD
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Tests unitaires (macOS)
+        run: cargo test
+      - name: Build du serveur MCP (release)
+        run: cargo build --release -p capture-mcp
+      - name: Smoke test MCP + capture réelle (screencapture)
+        run: |
+          B=target/release/capture-mcp
+          printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"0.0.1"}}}' \
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+            '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"capture_screen","arguments":{}}}' \
+            '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"capture_region","arguments":{"x":10,"y":10,"width":200,"height":120}}}' \
+            | "$B" > /tmp/mcp-out.txt
+          grep -q '"capture_screen"' /tmp/mcp-out.txt
+          grep -q '"mimeType":"image/png"' /tmp/mcp-out.txt
+          mkdir -p artifacts
+          cp ~/Pictures/Captures-MCP/*.png artifacts/
+          file artifacts/*.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: captures-macos-ci
+          path: artifacts/*.png

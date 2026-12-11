@@ -12,9 +12,11 @@ Interface (overlay de capture plein écran) :
 
 ![Interface de l'app — overlay de capture](mockups/app-mockup.png)
 
-Exemple de capture produite (enregistrée dans `~/Pictures/Captures-MCP/`) :
+Vraies captures produites par la CI sur un runner macOS (job `capture-macos`, via `screencapture`) :
 
-![Exemple de capture d'écran](mockups/exemple-capture.png)
+![Capture plein écran réelle — runner macOS CI](mockups/capture-ecran-ci.png)
+
+![Capture de zone 200×120 réelle — runner macOS CI](mockups/capture-zone-ci.png)
 
 - **Plateforme v1 : macOS** (via `screencapture` / `osascript` / `system_profiler`, aucun code natif requis)
 - **Roadmap : Windows, puis Linux** (voir ci-dessous)

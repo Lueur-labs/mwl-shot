@@ -19,7 +19,11 @@ jobs:
           git fetch --depth=1 "$REPO_URL" "${{ github.event.pull_request.head.sha || github.sha }}"
           git checkout FETCH_HEAD
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
       - uses: Swatinem/rust-cache@v2
+      - name: Formatage (rustfmt)
+        run: cargo fmt --all --check
       - name: Tests unitaires
         run: cargo test
       - name: Build du serveur MCP (release)

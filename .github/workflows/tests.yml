@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 env:
   REPO_URL: https://github.com/Lueur-labs/mwl-shot.git
@@ -64,6 +65,8 @@ jobs:
           path: artifacts/*.png
 
   bundle-macos:
+    needs: capture-macos
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: macos-15
     steps:
       - name: Checkout (dépôt au format sha256)

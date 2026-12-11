@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Build, outils MCP et roadmap (README)
+    url: https://github.com/Lueur-labs/mwl-shot#readme
+    about: Prérequis, commandes de build, outils MCP exposés et roadmap macOS / Windows / Linux
+  - name: Guide de contribution
+    url: https://github.com/Lueur-labs/mwl-shot/blob/main/CONTRIBUTING.md
+    about: Processus de pull request, conventions de commit et vérifications attendues

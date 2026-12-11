@@ -101,8 +101,21 @@ d'environnement `CAPTURE_OUTPUT_DIR`).
 
 ```bash
 cargo tauri dev        # mode développement
-cargo tauri build      # binaire + packagage (dmg sur macOS)
+cargo tauri build      # app + dmg (macOS), voir ci-dessous pour les sorties
 ```
+
+Le bundling est actif (`bundle.active`) et ciblé sur `app` + `dmg`, avec le jeu d'icônes
+`crates/capture-app/icons/` (dérivé de `mockups/logo-cadre-noir.svg`). Sorties attendues sur macOS :
+
+```
+target/release/bundle/macos/Capture MCP.app
+target/release/bundle/dmg/Capture MCP_0.1.0_<arch>.dmg
+```
+
+Le `.dmg` n'est produit que sur macOS ; la CI le construit dans le job `bundle-macos` et le publie
+en artefact. Pour signer et notariser, renseigner `bundle.macOS.signingIdentity` et les variables
+`APPLE_CERTIFICATE`, `APPLE_SIGNING_IDENTITY`, puis `APPLE_ID` / `APPLE_PASSWORD` / `APPLE_TEAM_ID`
+(sans quoi l'app est signée ad-hoc et Gatekeeper la bloque sur une autre machine).
 
 L'app démarre dans la barre de menu (tray). « Ouvrir la capture » prend une capture
 plein écran (servant de fond) puis affiche l'**overlay transparent plein écran** :

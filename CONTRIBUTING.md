@@ -71,6 +71,10 @@ Le template de PR est prérempli. Ajoutez-y :
 Une PR traite un seul sujet. Les changements sans lien avec le correctif (renommage massif,
 reformatage global, mise à jour de dépendances) vont dans une PR séparée.
 
+Le dépôt fusionne en **merge commit** : tous les commits de votre branche arrivent sur `main`
+tels quels. Nettoyez-la avant d'ouvrir la PR (`git rebase -i origin/main`) pour ne garder que
+des commits cohérents, sans `wip`, `fix typo` ni reformatage accidentel.
+
 ## Ce que vérifie la CI
 
 `.github/workflows/tests.yml` s'exécute sur chaque push et chaque PR vers `main` :
@@ -98,7 +102,7 @@ Deux conséquences pratiques :
 - Commentaires et documentation en français, comme le reste du dépôt.
 - Messages de commit au format `préfixe: description`, avec les préfixes français (`ajout`,
   `correctif`, `doc`, `style`, `refonte`, `perf`, `test`, `ci`, `secu`, `tache`), en français,
-  avec le numéro d'issue ou de PR quand il existe. Tableau complet et exemples dans
+  sans numéro de PR dans le sujet. Tableau complet et exemples dans
   [CONVENTIONS.md](CONVENTIONS.md).
 
 ## Ajouter une plateforme

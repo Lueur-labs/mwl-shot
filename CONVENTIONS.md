@@ -26,8 +26,9 @@ Règles :
 - description en français, à la troisième personne du présent (`corrige`, `ajoute`, `supprime`) ;
 - pas de majuscule initiale, pas de point final ;
 - un seul préfixe par commit : un commit qui corrige et documente se scinde en deux ;
-- le numéro d'issue ou de PR se place en fin de sujet entre parenthèses, `(#12)` ; GitHub
-  l'ajoute automatiquement au squash merge.
+- le sujet ne porte pas de numéro d'issue ou de PR : le dépôt fusionne en merge commit, donc
+  GitHub n'ajoute rien aux commits. La référence vit dans le merge commit
+  (`Merge pull request #12 from …`) et dans la ligne `Closes #12` de la description de PR.
 
 Exemples :
 
@@ -61,10 +62,24 @@ Le titre est préfixé par le type de demande ; les templates l'appliquent :
 Les labels restent ceux du dépôt (`bug`, `enhancement`, `documentation`, `question`…), en
 anglais, car ils sont définis au niveau GitHub.
 
+## Stratégie de merge
+
+Le dépôt n'autorise que le **merge commit** : chaque PR ajoute à `main` un commit de fusion à
+deux parents, puis sa branche est supprimée automatiquement (`delete_branch_on_merge`).
+
+Conséquences pour les contributeurs :
+
+- tous les commits de la branche arrivent sur `main` tels quels : nettoyez la branche avant
+  d'ouvrir la PR (`git rebase -i origin/main`) pour éviter les commits `wip`, `fix typo` ou les
+  reformatages parasites ;
+- l'historique de `main` n'est pas linéaire : `git log --first-parent` donne la vue par PR ;
+- le sujet du commit de fusion reprend le titre de la PR, d'où la règle ci-dessous.
+
 ## Pull requests
 
-Le titre suit le format des commits, `préfixe: description`, pour que le squash merge
-produise directement un sujet conforme à l'historique de `main`.
+Le titre suit le format des commits, `préfixe: description`. C'est lui qui devient le sujet du
+commit de fusion sur `main` (réglage `PR_TITLE`), donc le format de l'historique dépend
+directement de la qualité du titre.
 
 ## Fichiers et code
 

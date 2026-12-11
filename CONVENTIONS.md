@@ -62,6 +62,10 @@ Le titre est préfixé par le type de demande ; les templates l'appliquent :
 Les labels restent ceux du dépôt (`bug`, `enhancement`, `documentation`, `question`…), en
 anglais, car ils sont définis au niveau GitHub.
 
+Une issue précède la PR qui la traite, et la PR la clôt avec `Closes #<numéro>`. Le dépôt ne
+l'impose pas techniquement (aucun ruleset, aucun workflow de vérification) : c'est une règle de
+relecture, rappelée dans le template de PR.
+
 ## Stratégie de merge
 
 Le dépôt n'autorise que le **merge commit** : chaque PR ajoute à `main` un commit de fusion à

@@ -24,4 +24,10 @@
 
 Closes #
 
+<!--
+Toute PR référence une issue ouverte au préalable, avec `Closes #<numéro>`.
+S'il n'y a réellement pas d'issue (montée de dépendance, coquille dans la doc),
+indiquez-le ici explicitement plutôt que de laisser la ligne vide.
+-->
+
 <!-- Titre de PR au format `préfixe: description`, préfixes français listés dans CONVENTIONS.md. -->

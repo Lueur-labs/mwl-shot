@@ -27,6 +27,17 @@ les modifie doit expliquer la compatibilité avec les clients existants (Claude 
 
 ## Proposer du code
 
+### 0. Ouvrir une issue d'abord
+
+Aucune PR sans issue : elle porte le contexte, la reproduction ou le besoin, et sert de fil de
+discussion avant d'écrire du code. Utilisez le template « Rapport de bug » ou « Demande de
+fonctionnalité », attendez l'accord sur le principe, puis la PR référence l'issue avec
+`Closes #<numéro>` — ce qui la ferme automatiquement à la fusion.
+
+Seules les tâches internes sans valeur de discussion (montée de dépendance, correction de
+faute dans la documentation) peuvent s'en passer, en l'indiquant explicitement dans la section
+« Issue liée » du template.
+
 ### 1. Préparer le dépôt
 
 ```bash
@@ -66,7 +77,7 @@ Le template de PR est prérempli. Ajoutez-y :
 
 - ce que fait la PR et pourquoi ;
 - les commandes exécutées pour la vérifier ;
-- `Closes #<numéro>` quand elle résout une issue.
+- `Closes #<numéro>` de l'issue ouverte à l'étape 0 ; sans ce lien, la PR est incomplète.
 
 Une PR traite un seul sujet. Les changements sans lien avec le correctif (renommage massif,
 reformatage global, mise à jour de dépendances) vont dans une PR séparée.

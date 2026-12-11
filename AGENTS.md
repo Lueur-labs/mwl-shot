@@ -50,6 +50,9 @@ cargo tauri dev                   # interface Tauri, hors CI
   `main`, donc les nettoyer (`git rebase -i origin/main`) avant d'ouvrir la PR.
 - Une PR = un sujet. Les commits d'un correctif ne mélangent pas reformatage global, renommage
   massif ou montée de dépendances.
+- **Ouvrir l'issue avant la PR** : la PR la référence avec `Closes #<numéro>`, ce qui la clôt à
+  la fusion. Aucun contrôle technique ne l'impose, c'est donc à l'agent de le faire, et de
+  justifier explicitement dans « Issue liée » les rares PR qui n'ont pas d'issue.
 - Le gate `cargo fmt --all --check` fait partie du job `cargo-test` : un diff non formaté échoue.
 
 ## Pièges connus

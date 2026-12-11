@@ -57,6 +57,12 @@ cargo test                # 24 tests unitaires
 Les tests tournent **automatiquement** à chaque push/PR sur `main`
 (workflow `.github/workflows/tests.yml`, runner ubuntu : `cargo test` + build release du serveur MCP).
 
+Pour tester les **vraies captures sur macOS** (hors CI, sur un Mac) :
+
+```bash
+./scripts/test_capture_macos.sh
+```
+
 ## Utiliser comme serveur MCP (IA)
 
 ```bash

@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Capture MCP — six pistes de logo</title>
+<style>
+  :root { --ink:#0b0d10; --panel:#14171c; --panel2:#1b1f26; --line:#272c35;
+          --text:#e7ebf2; --muted:#98a2b3; --accent:#4da3ff;
+          font-family:-apple-system,"SF Pro Text","Helvetica Neue",system-ui,sans-serif; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:radial-gradient(900px 500px at 12% -5%,rgba(77,163,255,.16),transparent 60%),
+       radial-gradient(800px 520px at 95% 0%,rgba(47,111,221,.14),transparent 60%),var(--ink);
+       color:var(--text);padding:36px 28px 56px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto}
+  h1{font-size:29px;letter-spacing:-.02em;font-weight:650}
+  h1 span{color:var(--accent)}
+  .lede{color:var(--muted);margin-top:8px;font-size:14px;max-width:760px;line-height:1.55}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .chip{font-size:12px;color:var(--muted);border:1px solid var(--line);background:var(--panel);
+        padding:5px 10px;border-radius:999px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px;margin-top:28px}
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+        border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:13px}
+  .card.best{border-color:rgba(77,163,255,.55);box-shadow:0 0 0 1px rgba(77,163,255,.18),0 18px 40px -24px rgba(77,163,255,.6)}
+  .card header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .card h2{font-size:15px;font-weight:640;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .tag{color:var(--muted);font-size:12px;margin-top:4px}
+  .badge{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+         color:#06121f;background:var(--accent);border-radius:6px;padding:2px 6px}
+  .score{color:var(--accent);font-size:11px;letter-spacing:2px;white-space:nowrap}
+  .stage{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tile{display:grid;place-items:center;border-radius:12px;padding:14px}
+  .tile.light{background:#eef1f6}
+  .tile.dark{background:#0b0d10;border:1px solid #1e232b}
+  .sizes{display:flex;align-items:center;gap:10px}
+  .sizes span{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .why{font-size:13px;line-height:1.55;color:#cdd5e1}
+  .risk{font-size:12px;line-height:1.5;color:var(--muted)}
+  .risk b{color:#f0b37e;font-weight:600}
+  section{margin-top:32px}
+  section h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+  .menubar{margin-top:10px;display:flex;align-items:center;gap:2px;background:rgba(245,245,247,.92);
+           border-radius:10px;padding:4px 10px;height:34px;width:fit-content}
+  .mb{display:grid;place-items:center;padding:0 6px}
+  .dock{margin-top:10px;display:flex;align-items:flex-end;gap:12px;padding:12px 16px;
+        background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
+        border-radius:18px;width:fit-content}
+  .verdict{margin-top:32px;border:1px solid var(--line);border-radius:18px;padding:22px;
+           background:linear-gradient(180deg,rgba(77,163,255,.09),rgba(77,163,255,.02))}
+  .verdict h3{font-size:16px;margin-bottom:12px;color:var(--text);text-transform:none;letter-spacing:0}
+  .verdict ol{margin-left:18px;display:grid;gap:9px;font-size:13.5px;line-height:1.6;color:#d7dee9}
+  .verdict b{color:#fff}
+  .hint{margin-top:14px;font-size:12.5px;color:var(--muted);line-height:1.6}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:#0e1218;
+       border:1px solid var(--line);border-radius:6px;padding:1px 5px;color:#b9d4ff}
+  footer{margin-top:26px;font-size:12px;color:#6f7a8b;line-height:1.7}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs><linearGradient id="g-cadre" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fb6ff"/><stop offset="1" stop-color="#2f6fdd"/></linearGradient><linearGradient id="g-viseur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4da3ff"/><stop offset="1" stop-color="#1d4fa8"/></linearGradient><linearGradient id="g-diaphragme" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc4ff"/><stop offset="1" stop-color="#2a5fce"/></linearGradient><linearGradient id="g-noeuds" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#67a8ff"/><stop offset="1" stop-color="#23408f"/></linearGradient><linearGradient id="g-selection" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa9ff"/><stop offset="1" stop-color="#2757bd"/></linearGradient><linearGradient id="g-monogramme" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fb9ff"/><stop offset="1" stop-color="#2f6fdd"/></linearGradient><symbol id="ic-cadre" viewBox="0 0 512 512"><rect width="512" height="512" rx="118" fill="url(#g-cadre)"/>
+      <g fill="none" stroke="currentColor" stroke-width="56" stroke-linecap="round">
+        <path d="M84 216V150Q84 84 150 84H216"/>
+        <path d="M296 84H362Q428 84 428 150V216"/>
+        <path d="M84 296V362Q84 428 150 428H216"/>
+        <path d="M296 428H362Q428 428 428 362V296"/>
+      </g>
+      <circle cx="256" cy="256" r="48" fill="currentColor"/></symbol><symbol id="ic-viseur" viewBox="0 0 512 512"><rect width="512" height="512" rx="118" fill="url(#g-viseur)"/>
+      <circle cx="256" cy="256" r="132" fill="none" stroke="currentColor" stroke-width="40"/>
+      <g stroke="currentColor" stroke-width="40" stroke-linecap="round">
+        <path d="M256 118V176"/><path d="M256 336V394"/>
+        <path d="M118 256H176"/><path d="M336 256H394"/>
+      </g>
+      <circle cx="256" cy="256" r="30" fill="currentColor"/></symbol><symbol id="ic-diaphragme" viewBox="0 0 512 512"><rect width="512" height="512" rx="118" fill="url(#g-diaphragme)"/>
+      <polygon points="256.0,98.0 392.8,177.0 392.8,335.0 256.0,414.0 119.2,335.0 119.2,177.0" fill="none" stroke="currentColor" stroke-width="34" stroke-linejoin="round"/>
+      <g stroke="currentColor" stroke-width="30" stroke-linecap="round"><path d="M256.0 98.0L256.0 160.0"/><path d="M392.8 177.0L339.1 208.0"/><path d="M392.8 335.0L339.1 304.0"/><path d="M256.0 414.0L256.0 352.0"/><path d="M119.2 335.0L172.9 304.0"/><path d="M119.2 177.0L172.9 208.0"/></g></symbol><symbol id="ic-noeuds" viewBox="0 0 512 512"><rect width="512" height="512" rx="118" fill="url(#g-noeuds)"/>
+      <g stroke="currentColor" stroke-width="40" stroke-linecap="round">
+        <path d="M164 348L256 214"/>
+        <path d="M348 348L256 214"/>
+        <path d="M164 348H348"/>
+      </g>
+      <circle cx="256" cy="200" r="54" fill="currentColor"/>
+      <rect x="126" y="310" width="76" height="76" rx="16" fill="currentColor"/>
+      <rect x="310" y="310" width="76" height="76" rx="16" fill="currentColor"/></symbol><symbol id="ic-selection" viewBox="0 0 512 512"><rect width="512" height="512" rx="118" fill="url(#g-selection)"/>
+      <rect x="100" y="100" width="312" height="312" rx="24" fill="none"
+            stroke="currentColor" stroke-width="40" stroke-dasharray="96 60"/>
+      <g fill="currentColor">
+        <rect x="74" y="74" width="76" height="76" rx="16"/>
+        <rect x="362" y="74" width="76" height="76" rx="16"/>
+        <rect x="74" y="362" width="76" height="76" rx="16"/>
+        <rect x="362" y="362" width="76" height="76" rx="16"/>
+      </g></symbol><symbol id="ic-monogramme" viewBox="0 0 512 512"><rect width="512" height="512" rx="118" fill="url(#g-monogramme)"/>
+      <path d="M344 128H224Q136 128 136 216V296Q136 384 224 384H344"
+            fill="none" stroke="currentColor" stroke-width="62" stroke-linecap="round"/>
+      <circle cx="352" cy="256" r="36" fill="currentColor"/></symbol><symbol id="gm-cadre" viewBox="0 0 512 512">
+      <g fill="none" stroke="currentColor" stroke-width="56" stroke-linecap="round">
+        <path d="M84 216V150Q84 84 150 84H216"/>
+        <path d="M296 84H362Q428 84 428 150V216"/>
+        <path d="M84 296V362Q84 428 150 428H216"/>
+        <path d="M296 428H362Q428 428 428 362V296"/>
+      </g>
+      <circle cx="256" cy="256" r="48" fill="currentColor"/></symbol><symbol id="gm-viseur" viewBox="0 0 512 512">
+      <circle cx="256" cy="256" r="132" fill="none" stroke="currentColor" stroke-width="40"/>
+      <g stroke="currentColor" stroke-width="40" stroke-linecap="round">
+        <path d="M256 118V176"/><path d="M256 336V394"/>
+        <path d="M118 256H176"/><path d="M336 256H394"/>
+      </g>
+      <circle cx="256" cy="256" r="30" fill="currentColor"/></symbol><symbol id="gm-diaphragme" viewBox="0 0 512 512">
+      <polygon points="256.0,98.0 392.8,177.0 392.8,335.0 256.0,414.0 119.2,335.0 119.2,177.0" fill="none" stroke="currentColor" stroke-width="34" stroke-linejoin="round"/>
+      <g stroke="currentColor" stroke-width="30" stroke-linecap="round"><path d="M256.0 98.0L256.0 160.0"/><path d="M392.8 177.0L339.1 208.0"/><path d="M392.8 335.0L339.1 304.0"/><path d="M256.0 414.0L256.0 352.0"/><path d="M119.2 335.0L172.9 304.0"/><path d="M119.2 177.0L172.9 208.0"/></g></symbol><symbol id="gm-noeuds" viewBox="0 0 512 512">
+      <g stroke="currentColor" stroke-width="40" stroke-linecap="round">
+        <path d="M164 348L256 214"/>
+        <path d="M348 348L256 214"/>
+        <path d="M164 348H348"/>
+      </g>
+      <circle cx="256" cy="200" r="54" fill="currentColor"/>
+      <rect x="126" y="310" width="76" height="76" rx="16" fill="currentColor"/>
+      <rect x="310" y="310" width="76" height="76" rx="16" fill="currentColor"/></symbol><symbol id="gm-selection" viewBox="0 0 512 512">
+      <rect x="100" y="100" width="312" height="312" rx="24" fill="none"
+            stroke="currentColor" stroke-width="40" stroke-dasharray="96 60"/>
+      <g fill="currentColor">
+        <rect x="74" y="74" width="76" height="76" rx="16"/>
+        <rect x="362" y="74" width="76" height="76" rx="16"/>
+        <rect x="74" y="362" width="76" height="76" rx="16"/>
+        <rect x="362" y="362" width="76" height="76" rx="16"/>
+      </g></symbol><symbol id="gm-monogramme" viewBox="0 0 512 512">
+      <path d="M344 128H224Q136 128 136 216V296Q136 384 224 384H344"
+            fill="none" stroke="currentColor" stroke-width="62" stroke-linecap="round"/>
+      <circle cx="352" cy="256" r="36" fill="currentColor"/></symbol></defs>
+</svg>
+<div class="wrap">
+  <h1>Capture MCP — <span>six pistes de logo</span></h1>
+  <p class="lede">
+    Maquette de travail pour choisir l'icône de l'app (macOS d'abord, Windows et Linux ensuite).
+    Chaque piste est un SVG vectoriel : elle se décline en <code>.icns</code>, en icône de barre de menus
+    et en favicon sans redessin. Vignettes sur fond clair et sombre, puis à 64, 32 et 16 px.
+  </p>
+  <div class="meta">
+    <span class="chip">6 pistes</span>
+    <span class="chip">SVG inline, aucune dépendance</span>
+    <span class="chip">vérifiée à 16 px</span>
+    <span class="chip">accent de l'UI : #4da3ff</span>
+  </div>
+  <div class="grid">
+  <article class="card best">
+    <header>
+      <div>
+        <h2>Cadre de recadrage<span class="badge">recommandé</span></h2>
+        <p class="tag">quatre coins + point de capture</p>
+      </div>
+      <div class="score" title="Lisibilité en petit format">●●●●●</div>
+    </header>
+    <div class="stage">
+      <div class="tile light"><svg viewBox="0 0 512 512" width="168" height="168" style="color:#fff"><use href="#ic-cadre"/></svg></div>
+      <div class="tile dark"><svg viewBox="0 0 512 512" width="168" height="168" style="color:#fff"><use href="#ic-cadre"/></svg></div>
+    </div>
+    <div class="sizes">
+      <svg viewBox="0 0 512 512" width="64" height="64" style="color:#fff"><use href="#ic-cadre"/></svg><span>64</span><svg viewBox="0 0 512 512" width="32" height="32" style="color:#fff"><use href="#ic-cadre"/></svg><span>32</span><svg viewBox="0 0 512 512" width="16" height="16" style="color:#fff"><use href="#ic-cadre"/></svg><span>16</span>
+    </div>
+    <p class="why">Code visuel universel de la capture d'écran : les quatre coins qu'on aligne avant de déclencher, et le point qui matérialise le déclencheur. Reconnaissance immédiate, rien à apprendre.</p>
+    <p class="risk"><b>Limite :</b> Sous 16 px les coins se referment visuellement en cadre : le glyphe reste lisible mais perd son côté « 4 coins ».</p>
+  </article>
+  <article class="card">
+    <header>
+      <div>
+        <h2>Viseur</h2>
+        <p class="tag">anneau + réticule + point</p>
+      </div>
+      <div class="score" title="Lisibilité en petit format">●●●●●</div>
+    </header>
+    <div class="stage">
+      <div class="tile light"><svg viewBox="0 0 512 512" width="168" height="168" style="color:#fff"><use href="#ic-viseur"/></svg></div>
+      <div class="tile dark"><svg viewBox="0 0 512 512" width="168" height="168" style="color:#fff"><use href="#ic-viseur"/></svg></div>
+    </div>
+    <div class="sizes">
+      <svg viewBox="0 0 512 512" width="64" height="64" style="color:#fff"><use href="#ic-viseur"/></svg><span>64</span><svg viewBox="0 0 512 512" width="32" height="32" style="color:#fff"><use href="#ic-viseur"/></svg><span>32</span><svg viewBox="0 0 512 512" width="16" height="16" style="color:#fff"><use href="#ic-viseur"/></svg><span>16</span>
+    </div>
+    <p class="why">Précision et cadrage : viseur de chambre claire. C’est la piste la plus nette des six en très petit format, l’anneau et le point restant distincts à 16 px.</p>
+    <p class="risk"><b>Limite :</b> Évoque une app photo ou de la visée, moins explicitement la capture d’écran.</p>
+  </article>
+  <article class="card">
+    <header>
+      <div>
+        <h2>Diaphragme</h2>
+        <p class="tag">ouverture à six lames</p>
+      </div>
+      <div class="score" title="Lisibilité en petit format">●●●○○</div>
+    </header>
+    <div class="stage">
+      <div class="tile light"><svg viewBox="0 0 512 512" width="168" height="168" style="color:#fff"><use href="#ic-diaphragme"/></svg></div>
+      <div class="tile dark"><svg viewBox="0 0 512 512" width="168" height="168" style="color:#fff"><use href="#ic-diaphragme"/></svg></div>
+    </div>
+    <div class="sizes">
+      <svg viewBox="0 0 512 512" width="64" height="64" style="color:#fff"><use href="#ic-diaphragme"/></svg><span>64</span><svg viewBox="0 0 512 512" width="32" height="32" style="color:#fff"><use href="#ic-diaphragme"/></svg><span>32</span><svg viewBox="0 0 512 512" width="16" height="16" style="color:#fff"><use href="#ic-diaphragme"/></svg><span>16</span>
+    </div>
+    <p class="why">Métaphore photographique de l’ouverture : parle de prise de vue et de qualité d’image, avec une géométrie très identifiable à partir de 64 px.</p>
+    <p class="risk"><b>Limite :</b> Les six lames fusionnent sous 32 px : à réserver si l’icône n’est jamais affichée en petit.</p>
+  </article>
+  <article class="card">
+    <header>
+      <div>
+        <h2>Nœuds MCP</h2>
+        <p class="tag">graphe à trois nœuds</p>
+      </div>
+      <div class="score" title="Lisibilité en petit format">●●●○○</div>
+    </header>
+    <div class="stage">
+      <div class="tile light"><svg viewBox="0 0 512 512" width="168" height="168" style="color:#fff"><use href="#ic-noeuds"/></svg></div>
+      <div class="tile dark"><svg viewBox="0 0 512 512" width="168" height="168" style="color:#fff"><use href="#ic-noeuds"/></svg></div>
+    </div>
+    <div class="sizes">
+      <svg viewBox="0 0 512 512" width="64" height="64" style="color:#fff"><use href="#ic-noeuds"/></svg><span>64</span><svg viewBox="0 0 512 512" width="32" height="32" style="color:#fff"><use href="#ic-noeuds"/></svg><span>32</span><svg viewBox="0 0 512 512" width="16" height="16" style="color:#fff"><use href="#ic-noeuds"/></svg><span>16</span>
+    </div>
+    <p class="why">La seule piste qui raconte le positionnement : un client IA (nœud haut) qui pilote la capture (les deux poignées). Différenciant face aux apps de capture classiques.</p>
+    <p class="risk"><b>Limite :</b> La plus fragile en petit : à 16 px le triangle se bouche en tache et le gabarit 18 px de barre de menus devient illisible (vérifié au rendu).</p>
+  </article>
+  <article class="card">
+    <header>
+      <div>
+        <h2>Sélection à poignées</h2>
+        <p class="tag">cadre pointillé + quatre poignées</p>
+      </div>
+      <div class="score" title="Lisibilité en petit format">●●●●○</div>
+    </header>
+    <div class="stage">
+      <div class="tile light"><svg viewBox="0 0 512 512" width="168" height="168" style="color:#fff"><use href="#ic-selection"/></svg></div>
+      <div class="tile dark"><svg viewBox="0 0 512 512" width="168" height="168" style="color:#fff"><use href="#ic-selection"/></svg></div>
+    </div>
+    <div class="sizes">
+      <svg viewBox="0 0 512 512" width="64" height="64" style="color:#fff"><use href="#ic-selection"/></svg><span>64</span><svg viewBox="0 0 512 512" width="32" height="32" style="color:#fff"><use href="#ic-selection"/></svg><span>32</span><svg viewBox="0 0 512 512" width="16" height="16" style="color:#fff"><use href="#ic-selection"/></svg><span>16</span>
+    </div>
+    <p class="why">Représente littéralement le geste de l’utilisateur dans l’overlay : glisser une zone, puis ajuster les bords par les poignées.</p>
+    <p class="risk"><b>Limite :</b> Proche de « Cadre », et sous 32 px les tirets se fondent dans le contour.</p>
+  </article>
+  <article class="card">
+    <header>
+      <div>
+        <h2>Monogramme C</h2>
+        <p class="tag">C épais + point de déclenchement</p>
+      </div>
+      <div class="score" title="Lisibilité en petit format">●●●●○</div>
+    </header>
+    <div class="stage">
+      <div class="tile light"><svg viewBox="0 0 512 512" width="168" height="168" style="color:#fff"><use href="#ic-monogramme"/></svg></div>
+      <div class="tile dark"><svg viewBox="0 0 512 512" width="168" height="168" style="color:#fff"><use href="#ic-monogramme"/></svg></div>
+    </div>
+    <div class="sizes">
+      <svg viewBox="0 0 512 512" width="64" height="64" style="color:#fff"><use href="#ic-monogramme"/></svg><span>64</span><svg viewBox="0 0 512 512" width="32" height="32" style="color:#fff"><use href="#ic-monogramme"/></svg><span>32</span><svg viewBox="0 0 512 512" width="16" height="16" style="color:#fff"><use href="#ic-monogramme"/></svg><span>16</span>
+    </div>
+    <p class="why">Approche marque plutôt que fonction : lisible à toutes les tailles, extensible en wordmark « Capture MCP » et utilisable en favicon sans redessin.</p>
+    <p class="risk"><b>Limite :</b> Dit « C » mais pas « capture » ; le point latéral peut se lire comme un artefact.</p>
+  </article>
+  </div>
+  <section><h3>Barre de menus macOS — gabarit monochrome 18 px</h3><div class="menubar"><div class="mb" title="Cadre de recadrage"><svg viewBox="0 0 512 512" width="18" height="18" style="color:#111"><use href="#gm-cadre"/></svg></div><div class="mb" title="Viseur"><svg viewBox="0 0 512 512" width="18" height="18" style="color:#111"><use href="#gm-viseur"/></svg></div><div class="mb" title="Diaphragme"><svg viewBox="0 0 512 512" width="18" height="18" style="color:#111"><use href="#gm-diaphragme"/></svg></div><div class="mb" title="Nœuds MCP"><svg viewBox="0 0 512 512" width="18" height="18" style="color:#111"><use href="#gm-noeuds"/></svg></div><div class="mb" title="Sélection à poignées"><svg viewBox="0 0 512 512" width="18" height="18" style="color:#111"><use href="#gm-selection"/></svg></div><div class="mb" title="Monogramme C"><svg viewBox="0 0 512 512" width="18" height="18" style="color:#111"><use href="#gm-monogramme"/></svg></div></div></section>
+  <section><h3>Dock — 72 px sur fond translucide</h3><div class="dock"><div class="dock-i"><svg viewBox="0 0 512 512" width="72" height="72" style="color:#fff"><use href="#ic-cadre"/></svg></div><div class="dock-i"><svg viewBox="0 0 512 512" width="72" height="72" style="color:#fff"><use href="#ic-viseur"/></svg></div><div class="dock-i"><svg viewBox="0 0 512 512" width="72" height="72" style="color:#fff"><use href="#ic-diaphragme"/></svg></div><div class="dock-i"><svg viewBox="0 0 512 512" width="72" height="72" style="color:#fff"><use href="#ic-noeuds"/></svg></div><div class="dock-i"><svg viewBox="0 0 512 512" width="72" height="72" style="color:#fff"><use href="#ic-selection"/></svg></div><div class="dock-i"><svg viewBox="0 0 512 512" width="72" height="72" style="color:#fff"><use href="#ic-monogramme"/></svg></div></div></section>
+  <section class="verdict">
+    <h3>Comment choisir</h3>
+    <ol>
+      <li><b>Cadre de recadrage</b> — le choix le plus sûr : reconnaissance immédiate, aucun temps d'apprentissage, tient en 16 px. À prendre si le logo doit s'expliquer tout seul dans le Dock.</li>
+      <li><b>Monogramme C</b> — si tu préfères une marque à une fonction : meilleure base pour un wordmark, un site, un README, et net en favicon.</li>
+      <li><b>Viseur</b> — la plus nette en très petit format, mais elle raconte « photo » plus que « capture d'écran ».</li>
+      <li><b>Sélection à poignées</b> — parle le langage de l'overlay (glisser une zone, ajuster les bords), un peu redondante avec « Cadre ».</li>
+      <li><b>Nœuds MCP</b> — la seule à raconter le positionnement, mais faible sous 32 px : à garder si l'icône est surtout vue en grand.</li>
+      <li><b>Diaphragme</b> — la plus élégante en grand, la plus faible en petit.</li>
+    </ol>
+    <p class="hint">Piste retenue : exporter le SVG en PNG 1024×1024, puis
+      <code>cargo tauri icon logo-1024.png</code> dans <code>crates/capture-app</code> génère
+      <code>icons/icon.icns</code> et tous les formats dérivés.</p>
+  </section>
+  <footer>Fichier autonome : à ouvrir directement dans un navigateur, ou via
+    <code>https://htmlpreview.github.io/?https://github.com/Lueur-labs/mwl-shot/blob/&lt;ref&gt;/mockups/logo-mockup.html</code>
+    une fois poussé.</footer>
+</div>
+</body>
+</html>

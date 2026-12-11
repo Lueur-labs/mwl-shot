@@ -1,0 +1,10 @@
+[package]
+name = "capture-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Cœur métier de capture d'écran multi-plateforme (trait CaptureProvider + providers OS)"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }

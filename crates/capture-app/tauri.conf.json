@@ -1,0 +1,26 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Capture MCP",
+  "version": "0.1.0",
+  "identifier": "com.capture-mcp.app",
+  "build": {
+    "frontendDist": "frontend"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "Capture MCP",
+        "width": 520,
+        "height": 640
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data:"
+    }
+  },
+  "bundle": {
+    "active": false,
+    "targets": []
+  }
+}

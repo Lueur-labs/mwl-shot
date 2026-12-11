@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Capture MCP</title>
+    <style>
+      body { font-family: -apple-system, sans-serif; margin: 16px; background: #1e1e1e; color: #eee; }
+      h1 { font-size: 18px; }
+      button { margin: 4px 4px 4px 0; padding: 8px 12px; cursor: pointer; }
+      #preview img { max-width: 100%; margin-top: 12px; border: 1px solid #444; }
+      #status { margin-top: 8px; font-size: 13px; color: #9ecbff; word-break: break-all; }
+      #windows { margin-top: 12px; font-size: 12px; max-height: 160px; overflow: auto; background: #2a2a2a; padding: 8px; }
+    </style>
+  </head>
+  <body>
+    <h1>Capture MCP</h1>
+    <div>
+      <button id="btn-full">Capturer l'écran</button>
+      <button id="btn-windows">Lister les fenêtres</button>
+    </div>
+    <div id="windows"></div>
+    <div id="status"></div>
+    <div id="preview"></div>
+    <script src="./app.js"></script>
+  </body>
+</html>

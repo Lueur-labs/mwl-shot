@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Mockup — Capture MCP</title>
+    <style>
+      body { font-family: -apple-system, sans-serif; margin: 0; background: #1e1e1e; color: #eee;
+             width: 520px; border-radius: 8px; overflow: hidden; }
+      .titlebar { background: #2d2d2d; height: 28px; display: flex; align-items: center; padding: 0 12px; gap: 8px; }
+      .dot { width: 12px; height: 12px; border-radius: 50%; }
+      .titlebar span { flex: 1; text-align: center; font-size: 12px; color: #c8c8c8; margin-right: 44px; }
+      .content { margin: 16px; }
+      h1 { font-size: 20px; margin: 8px 0 12px; }
+      button { margin: 4px 4px 4px 0; padding: 8px 12px; cursor: pointer; border: none;
+               border-radius: 6px; background: #2f6fdd; color: #fff; font-size: 13px; }
+      button.small { padding: 4px 10px; font-size: 11px; }
+      #windows { margin-top: 12px; font-size: 12px; max-height: 150px; overflow: auto;
+                 background: #2a2a2a; padding: 8px; border-radius: 4px; }
+      #windows div { margin: 10px 0; }
+      #status { margin-top: 8px; font-size: 13px; color: #9ecbff; word-break: break-all; }
+      #preview img { max-width: 100%; margin-top: 12px; border: 1px solid #444; }
+    </style>
+  </head>
+  <body>
+    <div class="titlebar">
+      <div class="dot" style="background:#ff5f57"></div>
+      <div class="dot" style="background:#febc2e"></div>
+      <div class="dot" style="background:#28c840"></div>
+      <span>Capture MCP</span>
+    </div>
+    <div class="content">
+      <h1>Capture MCP</h1>
+      <div>
+        <button>Capturer l'écran</button>
+        <button>Lister les fenêtres</button>
+      </div>
+      <div id="windows">
+        <div><button class="small">Capturer</button> Safari — Page d'accueil — Mistral AI (id 128)</div>
+        <div><button class="small">Capturer</button> Terminal — zsh — capture-mcp (id 42)</div>
+        <div><button class="small">Capturer</button> Code — main.rs — capture-app (id 87)</div>
+      </div>
+      <div id="status">~/Pictures/Captures-MCP/capture-ecran-20260105-090703.png</div>
+      <div id="preview">
+        <img src="app-mockup.png" alt="Aperçu de la dernière capture" style="width:100%" />
+      </div>
+    </div>
+  </body>
+</html>

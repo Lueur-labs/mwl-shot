@@ -1,48 +1,356 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
-  <head>
-    <meta charset="UTF-8" />
-    <title>Mockup — Capture MCP</title>
-    <style>
-      body { font-family: -apple-system, sans-serif; margin: 0; background: #1e1e1e; color: #eee;
-             width: 520px; border-radius: 8px; overflow: hidden; }
-      .titlebar { background: #2d2d2d; height: 28px; display: flex; align-items: center; padding: 0 12px; gap: 8px; }
-      .dot { width: 12px; height: 12px; border-radius: 50%; }
-      .titlebar span { flex: 1; text-align: center; font-size: 12px; color: #c8c8c8; margin-right: 44px; }
-      .content { margin: 16px; }
-      h1 { font-size: 20px; margin: 8px 0 12px; }
-      button { margin: 4px 4px 4px 0; padding: 8px 12px; cursor: pointer; border: none;
-               border-radius: 6px; background: #2f6fdd; color: #fff; font-size: 13px; }
-      button.small { padding: 4px 10px; font-size: 11px; }
-      #windows { margin-top: 12px; font-size: 12px; max-height: 150px; overflow: auto;
-                 background: #2a2a2a; padding: 8px; border-radius: 4px; }
-      #windows div { margin: 10px 0; }
-      #status { margin-top: 8px; font-size: 13px; color: #9ecbff; word-break: break-all; }
-      #preview img { max-width: 100%; margin-top: 12px; border: 1px solid #444; }
-    </style>
-  </head>
-  <body>
-    <div class="titlebar">
-      <div class="dot" style="background:#ff5f57"></div>
-      <div class="dot" style="background:#febc2e"></div>
-      <div class="dot" style="background:#28c840"></div>
-      <span>Capture MCP</span>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Capture MCP — maquette de l'app (overlay macOS)</title>
+<style>
+  :root {
+    font-family: -apple-system, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body { background: #0b0d10; }
+
+  /* ---- faux bureau derrière l'overlay (l'appli tourne en plein écran) ---- */
+  .desktop {
+    position: relative; width: 100vw; height: 100vh; overflow: hidden;
+    background:
+      radial-gradient(1200px 700px at 20% 15%, #7fa8d9 0%, rgba(127,168,217,0) 55%),
+      radial-gradient(1000px 800px at 85% 80%, #d9a77f 0%, rgba(217,167,127,0) 55%),
+      linear-gradient(160deg, #b8c6d8 0%, #8fa3bd 45%, #a4b3c6 100%);
+  }
+  .menubar {
+    position: absolute; top: 0; left: 0; right: 0; height: 24px;
+    background: rgba(245,245,247,.85); backdrop-filter: blur(10px);
+    display: flex; align-items: center; gap: 18px; padding: 0 14px;
+    font-size: 12px; font-weight: 600; color: #3a3f47; user-select: none;
+  }
+  .menubar .apple { font-size: 14px; }
+  .win {
+    position: absolute; background: rgba(250,250,252,.94); border-radius: 10px;
+    box-shadow: 0 18px 45px rgba(20,30,50,.28), 0 2px 8px rgba(20,30,50,.15);
+    padding: 12px 14px 18px; color: #3a3f47; user-select: none;
+  }
+  .win .bar { display: flex; align-items: center; gap: 6px; margin: -4px 0 12px; font-size: 12px; font-weight: 600; color: #6b7280; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot.r { background: #ff5f57; } .dot.y { background: #febc2e; } .dot.g { background: #28c840; }
+  .win .line { height: 9px; border-radius: 4px; background: #e5e7eb; margin: 10px 0; }
+  .win .line.w60 { width: 60%; } .win .line.w80 { width: 80%; }
+
+  /* ---- overlay de capture (l'appli) ---- */
+  #overlay { position: absolute; inset: 0; cursor: crosshair; touch-action: none; }
+  #veil {
+    position: absolute; background: transparent;
+    box-shadow: 0 0 0 9999px rgba(120,128,140,.28); pointer-events: none;
+  }
+  #selection { position: absolute; border: none; outline: none; background: transparent; display: none; cursor: move; }
+  #dashSvg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+  #sizeTag {
+    position: absolute; font-size: 11px; font-weight: 600; color: #f5f5f7;
+    background: rgba(28,28,30,.85); padding: 3px 8px; border-radius: 6px;
+    display: none; pointer-events: none; white-space: nowrap; z-index: 6;
+  }
+  #toolbar {
+    position: absolute; display: none; align-items: center; gap: 2px; height: 34px; padding: 0 6px;
+    background: rgba(28,28,30,.82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,.10); border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.35); z-index: 8; white-space: nowrap;
+  }
+  .tb-btn {
+    display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px;
+    border: none; border-radius: 6px; background: transparent; color: #d8d8dc;
+    font: 500 12px/1 -apple-system, "SF Pro Text", system-ui, sans-serif; cursor: pointer;
+  }
+  .tb-btn:hover { background: rgba(255,255,255,.10); }
+  .tb-btn.active { color: #4da3ff; background: rgba(77,163,255,.14); }
+  .tb-btn svg { width: 13px; height: 13px; flex: none; }
+  .tb-sep { width: 1px; height: 16px; background: rgba(255,255,255,.15); margin: 0 4px; }
+  .tb-toggle {
+    display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px;
+    border-radius: 6px; border: none; background: transparent; cursor: pointer; color: #d8d8dc;
+    font: 500 12px/1 -apple-system, "SF Pro Text", system-ui, sans-serif;
+  }
+  .tb-toggle:hover { background: rgba(255,255,255,.10); }
+  .pill {
+    width: 26px; height: 15px; border-radius: 999px; background: rgba(255,255,255,.18);
+    position: relative; transition: background .15s ease; flex: none;
+  }
+  .pill::after {
+    content: ""; position: absolute; top: 1.5px; left: 2px; width: 12px; height: 12px;
+    border-radius: 50%; background: #fff; transition: transform .15s ease;
+  }
+  .tb-toggle.on .pill { background: #34a853; }
+  .tb-toggle.on .pill::after { transform: translateX(10px); }
+  .tb-cancel { color: #ff6b6b !important; }
+  #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .35s ease; z-index: 20; }
+  #flash.go { opacity: .85; transition: none; }
+  #hint {
+    position: absolute; left: 50%; top: 34px; transform: translateX(-50%);
+    background: rgba(28,28,30,.82); color: #f5f5f7; padding: 8px 14px; border-radius: 10px;
+    font-size: 12.5px; z-index: 9; backdrop-filter: blur(14px); pointer-events: none; white-space: nowrap;
+  }
+  #capturedMsg {
+    position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
+    background: rgba(28,28,30,.9); color: #7ee787; padding: 8px 16px; border-radius: 10px;
+    font-size: 13px; font-weight: 600; z-index: 9; display: none;
+  }
+</style>
+</head>
+<body>
+<div class="desktop" id="desktop">
+  <div class="menubar"><span class="apple"></span><span>Capture&nbsp;MCP</span><span>Fichier</span><span>Édition</span><span>Capture</span><span>12:34</span></div>
+
+  <div class="win" data-win style="left:7%; top:12%; width:30%; height:52%;">
+    <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>&nbsp;Notes</div>
+    <div class="line w80"></div><div class="line"></div><div class="line w60"></div><div class="line"></div>
+  </div>
+  <div class="win" data-win style="left:44%; top:8%; width:46%; height:64%;">
+    <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>&nbsp;Rapport.pdf</div>
+    <div class="line"></div><div class="line w80"></div><div class="line"></div><div class="line w60"></div><div class="line"></div>
+  </div>
+  <div class="win" data-win style="left:12%; top:70%; width:32%; height:22%;">
+    <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>&nbsp;Musique</div>
+    <div class="line w60"></div><div class="line w80"></div>
+  </div>
+
+  <div id="overlay">
+    <div id="veil"></div>
+    <div id="selection"></div>
+    <div id="sizeTag"></div>
+    <div id="toolbar">
+      <button class="tb-btn active" id="modeSel" title="Mode sélection">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2h12v12H2z" stroke-dasharray="3 2.5"/></svg>Sélection
+      </button>
+      <button class="tb-btn" id="modeWin" title="Mode fenêtre">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2 6h12"/></svg>Fenêtre
+      </button>
+      <button class="tb-btn" id="modeFull" title="Mode plein écran">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5"/><path d="M5 1.5v13M1.5 5h13" opacity=".5"/></svg>Écran
+      </button>
+      <span class="tb-sep"></span>
+      <button class="tb-toggle on" id="detectBtn" title="Aimantation sur les bords des fenêtres">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 1.5 14 8 8 14.5 2 8z"/><circle cx="8" cy="8" r="1.6" fill="currentColor" stroke="none"/></svg>Détection des zones<span class="pill"></span>
+      </button>
+      <span class="tb-sep"></span>
+      <button class="tb-btn tb-cancel" id="cancelBtn" title="Annuler (Échap)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>
+      </button>
+      <button class="tb-btn" id="captureBtn" style="color:#4da3ff" title="Capturer">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="3"/><rect x="1.5" y="4" width="13" height="8" rx="1.5"/></svg>Capturer
+      </button>
     </div>
-    <div class="content">
-      <h1>Capture MCP</h1>
-      <div>
-        <button>Capturer l'écran</button>
-        <button>Lister les fenêtres</button>
-      </div>
-      <div id="windows">
-        <div><button class="small">Capturer</button> Safari — Page d'accueil — Mistral AI (id 128)</div>
-        <div><button class="small">Capturer</button> Terminal — zsh — capture-mcp (id 42)</div>
-        <div><button class="small">Capturer</button> Code — main.rs — capture-app (id 87)</div>
-      </div>
-      <div id="status">~/Pictures/Captures-MCP/capture-ecran-20260105-090703.png</div>
-      <div id="preview">
-        <img src="app-mockup.png" alt="Aperçu de la dernière capture" style="width:100%" />
-      </div>
-    </div>
-  </body>
+  </div>
+
+  <div id="flash"></div>
+  <div id="hint">Glissez pour délimiter la zone · tirez un bord pointillé pour redimensionner · la détection des zones aligne la sélection sur les fenêtres</div>
+  <div id="capturedMsg">✓ Capture enregistrée dans ~/Pictures/Captures-MCP/</div>
+</div>
+
+<script>
+(function () {
+  const overlay = document.getElementById("overlay");
+  const veil = document.getElementById("veil");
+  const sel = document.getElementById("selection");
+  const sizeTag = document.getElementById("sizeTag");
+  const toolbar = document.getElementById("toolbar");
+  const hint = document.getElementById("hint");
+  const flash = document.getElementById("flash");
+  const okMsg = document.getElementById("capturedMsg");
+
+  let mode = "selection";
+  let detect = true;
+  let rect = null;
+  let dragging = null;
+  const windows = Array.from(document.querySelectorAll(".win"));
+
+  const dashSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  dashSvg.id = "dashSvg";
+  const dashRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  dashRect.setAttribute("fill", "none");
+  dashRect.setAttribute("stroke", "#1c1c1e");
+  dashRect.setAttribute("stroke-width", "1.5");
+  dashRect.setAttribute("stroke-dasharray", "14 10");
+  dashSvg.appendChild(dashRect);
+  overlay.appendChild(dashSvg);
+
+  function clampRect(r) {
+    r.w = Math.max(20, r.w); r.h = Math.max(20, r.h);
+    r.x = Math.max(0, Math.min(r.x, overlay.clientWidth - r.w));
+    r.y = Math.max(0, Math.min(r.y, overlay.clientHeight - r.h));
+  }
+
+  function render() {
+    if (!rect) { hideAll(); return; }
+    const { x, y, w, h } = rect;
+    veil.style.left = x + "px"; veil.style.top = y + "px";
+    veil.style.width = w + "px"; veil.style.height = h + "px";
+    sel.style.display = "block";
+    sel.style.left = x + "px"; sel.style.top = y + "px";
+    sel.style.width = w + "px"; sel.style.height = h + "px";
+    dashRect.setAttribute("x", x); dashRect.setAttribute("y", y);
+    dashRect.setAttribute("width", w); dashRect.setAttribute("height", h);
+    sizeTag.style.display = "block";
+    sizeTag.textContent = Math.round(w) + " × " + Math.round(h) + " px";
+    const tagW = sizeTag.offsetWidth;
+    let tagX = Math.max(8, Math.min(x + w / 2 - tagW / 2, overlay.clientWidth - tagW - 8));
+    let tagY = y + h + 44;
+    if (tagY + 24 > overlay.clientHeight) tagY = y - 30;
+    sizeTag.style.left = tagX + "px"; sizeTag.style.top = tagY + "px";
+    const tbW = toolbar.offsetWidth || 480;
+    let tbX = Math.max(8, Math.min(x + w / 2 - tbW / 2, overlay.clientWidth - tbW - 8));
+    let tbY = y + h + 10;
+    if (tbY + 40 > overlay.clientHeight) tbY = y - 44;
+    toolbar.style.display = "flex";
+    toolbar.style.left = tbX + "px"; toolbar.style.top = tbY + "px";
+    hint.style.display = "none";
+  }
+
+  function hideAll() {
+    sel.style.display = "none"; toolbar.style.display = "none"; sizeTag.style.display = "none";
+    dashRect.setAttribute("width", 0); dashRect.setAttribute("height", 0);
+    veil.style.width = "0"; veil.style.height = "0";
+    hint.style.display = "block";
+  }
+
+  const SNAP = 14;
+  function windowRects() {
+    return windows.map((w) => {
+      const a = w.getBoundingClientRect(), b = overlay.getBoundingClientRect();
+      return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height };
+    });
+  }
+  function snap(v, targets) {
+    if (!detect) return v;
+    let best = v, d = SNAP + 1;
+    targets.forEach((t) => { const dd = Math.abs(t - v); if (dd < d) { d = dd; best = t; } });
+    return d <= SNAP ? best : v;
+  }
+  function snapRect(r) {
+    if (!detect) return r;
+    const ts = windowRects();
+    const xs = [0, overlay.clientWidth], ys = [0, overlay.clientHeight];
+    ts.forEach((t) => { xs.push(t.x, t.x + t.w); ys.push(t.y, t.y + t.h); });
+    const x1 = snap(r.x, xs), y1 = snap(r.y, ys);
+    const x2 = snap(r.x + r.w, xs), y2 = snap(r.y + r.h, ys);
+    return { x: x1, y: y1, w: Math.max(20, x2 - x1), h: Math.max(20, y2 - y1) };
+  }
+
+  function pos(e) {
+    const r = overlay.getBoundingClientRect();
+    const p = e.touches ? e.touches[0] : e;
+    return { x: p.clientX - r.left, y: p.clientY - r.top };
+  }
+
+  function down(e) {
+    if (mode !== "selection") return;
+    if (e.target.closest("#toolbar")) return;
+    const p = pos(e);
+    dragging = { kind: "new", sx: p.x, sy: p.y };
+    rect = { x: p.x, y: p.y, w: 0, h: 0 };
+    render();
+  }
+  function move(e) {
+    if (!dragging || !rect) return;
+    const p = pos(e);
+    if (dragging.kind === "new") {
+      rect.x = Math.min(dragging.sx, p.x); rect.y = Math.min(dragging.sy, p.y);
+      rect.w = Math.abs(p.x - dragging.sx); rect.h = Math.abs(p.y - dragging.sy);
+      if (rect.w > 8 && rect.h > 8) rect = snapRect(rect);
+      if (rect.w > 4 || rect.h > 4) render();
+    } else if (dragging.kind === "move") {
+      rect.x = p.x - dragging.dx; rect.y = p.y - dragging.dy;
+      clampRect(rect); render();
+    } else if (dragging.kind === "resize") {
+      const hd = dragging.hd;
+      let x1 = rect.x, y1 = rect.y, x2 = rect.x + rect.w, y2 = rect.y + rect.h;
+      if (hd.includes("w")) x1 = p.x;
+      if (hd.includes("e")) x2 = p.x;
+      if (hd.includes("n")) y1 = p.y;
+      if (hd.includes("s")) y2 = p.y;
+      rect = { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1) };
+      rect = snapRect(rect); clampRect(rect); render();
+    }
+  }
+  function up() {
+    if (dragging && dragging.kind === "new" && rect && rect.w < 8 && rect.h < 8) { rect = null; hideAll(); }
+    dragging = null;
+  }
+
+  overlay.addEventListener("mousedown", down);
+  window.addEventListener("mousemove", move);
+  window.addEventListener("mouseup", up);
+  sel.addEventListener("mousedown", (e) => {
+    if (mode !== "selection" || !rect) return;
+    const p = pos(e);
+    dragging = { kind: "move", dx: p.x - rect.x, dy: p.y - rect.y };
+  });
+  overlay.addEventListener("mousedown", (e) => {
+    if (mode !== "selection" || !rect) return;
+    if (e.target.closest("#toolbar") || e.target.closest("#selection")) return;
+    const p = pos(e);
+    const nearX = p.x >= rect.x - 12 && p.x <= rect.x + rect.w + 12;
+    const nearY = p.y >= rect.y - 12 && p.y <= rect.y + rect.h + 12;
+    if (nearX && nearY && (p.x <= rect.x + 12 || p.x >= rect.x + rect.w - 12 || p.y <= rect.y + 12 || p.y >= rect.y + rect.h - 12)) {
+      let hd = "";
+      if (p.x <= rect.x + 12) hd += "w"; else if (p.x >= rect.x + rect.w - 12) hd += "e";
+      if (p.y <= rect.y + 12) hd += "n"; else if (p.y >= rect.y + rect.h - 12) hd += "s";
+      e.stopPropagation();
+      dragging = { kind: "resize", hd };
+    }
+  }, true);
+
+  const btnSel = document.getElementById("modeSel");
+  const btnWin = document.getElementById("modeWin");
+  const btnFull = document.getElementById("modeFull");
+  function setMode(m) {
+    mode = m;
+    btnSel.classList.toggle("active", m === "selection");
+    btnWin.classList.toggle("active", m === "window");
+    btnFull.classList.toggle("active", m === "full");
+    windows.forEach((w) => w.classList.toggle("targetable", m === "window"));
+    if (m !== "selection") { rect = null; hideAll(); }
+    if (m === "full") {
+      rect = { x: 0, y: 0, w: overlay.clientWidth, h: overlay.clientHeight };
+      render(); sel.style.cursor = "default";
+    } else { sel.style.cursor = "move"; }
+    hint.textContent = m === "selection"
+      ? "Glissez pour délimiter la zone · tirez un bord pointillé pour redimensionner · la détection des zones aligne la sélection sur les fenêtres"
+      : m === "window" ? "Cliquez sur une fenêtre pour la cibler, puis Capturer"
+      : "Zone : écran entier · cliquez sur Capturer";
+  }
+  btnSel.onclick = () => setMode("selection");
+  btnWin.onclick = () => setMode("window");
+  btnFull.onclick = () => setMode("full");
+  windows.forEach((w) => w.addEventListener("mousedown", () => {
+    if (mode !== "window") return;
+    windows.forEach((o) => o.classList.remove("targeted"));
+    w.classList.add("targeted");
+    const wr = w.getBoundingClientRect(), or_ = overlay.getBoundingClientRect();
+    rect = { x: wr.left - or_.left, y: wr.top - or_.top, w: wr.width, h: wr.height };
+    render();
+  }));
+  document.getElementById("detectBtn").onclick = (e) => {
+    detect = !detect;
+    e.currentTarget.classList.toggle("on", detect);
+  };
+  document.getElementById("cancelBtn").onclick = () => { rect = null; setMode("selection"); hideAll(); };
+  document.getElementById("captureBtn").onclick = () => {
+    if (!rect) return;
+    flash.classList.add("go");
+    requestAnimationFrame(() => requestAnimationFrame(() => flash.classList.remove("go")));
+    okMsg.style.display = "block";
+    setTimeout(() => { okMsg.style.display = "none"; }, 1800);
+  };
+  window.addEventListener("keydown", (e) => { if (e.key === "Escape") { rect = null; setMode("selection"); hideAll(); } });
+  window.addEventListener("resize", () => { if (rect) render(); });
+
+  rect = { x: Math.round(overlay.clientWidth * 0.30), y: Math.round(overlay.clientHeight * 0.20),
+           w: Math.round(overlay.clientWidth * 0.42), h: Math.round(overlay.clientHeight * 0.48) };
+  setMode("selection");
+  render();
+})();
+</script>
+</body>
 </html>

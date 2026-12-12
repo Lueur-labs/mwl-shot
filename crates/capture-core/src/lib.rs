@@ -4,6 +4,8 @@ pub mod provider;
 pub mod types;
 
 pub mod macos;
+#[cfg(target_os = "windows")]
+pub mod windows;
 
 pub use platform::{provider_for, ProviderError, SUPPORTED_PLATFORMS};
 pub use provider::CaptureProvider;

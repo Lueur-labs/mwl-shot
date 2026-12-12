@@ -30,6 +30,24 @@ jobs:
       - name: Build du serveur MCP (release)
         run: cargo build --release -p capture-mcp
 
+  cargo-test-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout (dépôt au format sha256)
+        shell: bash
+        run: |
+          git init --object-format=sha256 .
+          git fetch --depth=1 "$REPO_URL" "${{ github.event.pull_request.head.sha || github.sha }}"
+          git checkout "${{ github.event.pull_request.head.sha || github.sha }}"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Tests unitaires (Windows)
+        run: cargo test
+      - name: Build du serveur MCP (release) + taille
+        run: |
+          cargo build --release -p capture-mcp
+          Get-Item target/release/capture-mcp.exe | Select-Object Name, @{n='TailleMo';e={[math]::Round($_.Length/1MB,2)}}
+
   capture-macos:
     runs-on: macos-15
     steps:

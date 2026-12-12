@@ -15,7 +15,7 @@ L'application en mode capture (overlay plein écran, image de la maquette intera
 (Les vraies captures du runner macOS CI restent téléchargeables en artifact `captures-macos-ci`.)
 
 - **Plateforme v1 : macOS** (via `screencapture` / `osascript` / `system_profiler`, aucun code natif requis)
-- **Roadmap : Windows, puis Linux** (voir ci-dessous)
+- **Roadmap : Linux restant** (voir ci-dessous)
 - **Tailles** : serveur MCP ≈ 0,4 Mo (release) ; app Tauri ≈ quelques Mo (contre ~150-200 Mo en Electron)
 
 ## Architecture (workspace Rust)
@@ -127,7 +127,7 @@ sélection en pointillés, détection des zones, modes Sélection / Fenêtre / �
 Le trait `CaptureProvider` isole toute la logique spécifique à l'OS :
 
 1. **macOS** ✅ — `screencapture` / `osascript` (fait)
-2. **Windows** 🔜 — provider natif via `Windows.Graphics.Capture` (crate `windows`), enregistré dans `platform.rs`
+2. **Windows** ✅ — provider natif via `Windows.Graphics.Capture` (crate `windows`), enregistré dans `platform.rs` (`capture_interactive` non supporté : pas de sélecteur WGC natif)
 3. **Linux** 🔜 — `grim` (Wayland) / `xcap` (X11) / portail XDG
 
 Pour ajouter une plateforme : implémenter `CaptureProvider` et l'ajouter à `provider_for()`.

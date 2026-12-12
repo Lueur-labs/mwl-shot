@@ -475,7 +475,8 @@ mod tests {
         let (out, cw, ch) = crop_bgra(&src, stride, rect, w, h).unwrap();
         assert_eq!((cw, ch), (2, 2));
         assert_eq!(&out[0..4], &[1, 1, 9, 255]);
-        assert_eq!(&out[8..12], &[2, 2, 9, 255]);
+        assert_eq!(&out[4..8], &[2, 1, 9, 255]);
+        assert_eq!(&out[8..12], &[1, 2, 9, 255]);
     }
 
     #[test]

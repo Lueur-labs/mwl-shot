@@ -63,29 +63,3 @@ jobs:
         with:
           name: captures-macos-ci
           path: artifacts/*.png
-
-  bundle-macos:
-    needs: capture-macos
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    runs-on: macos-15
-    steps:
-      - name: Checkout (dépôt au format sha256)
-        run: |
-          git init --object-format=sha256 .
-          git fetch --depth=1 "$REPO_URL" "${{ github.event.pull_request.head.sha || github.sha }}"
-          git checkout FETCH_HEAD
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - name: Installer la CLI Tauri
-        run: cargo install tauri-cli --version "^2" --locked
-      - name: Build de l'app et du DMG
-        working-directory: crates/capture-app
-        run: cargo tauri build --bundles dmg
-      - name: Vérifier le DMG
-        run: |
-          ls -lh target/release/bundle/dmg/
-          hdiutil verify target/release/bundle/dmg/*.dmg
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dmg-macos
-          path: target/release/bundle/dmg/*.dmg

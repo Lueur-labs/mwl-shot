@@ -34,10 +34,11 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout (dépôt au format sha256)
+        shell: bash
         run: |
           git init --object-format=sha256 .
           git fetch --depth=1 "$REPO_URL" "${{ github.event.pull_request.head.sha || github.sha }}"
-          git checkout FETCH_HEAD
+          git checkout "${{ github.event.pull_request.head.sha || github.sha }}"
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Tests unitaires (Windows)

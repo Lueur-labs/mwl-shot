@@ -8,9 +8,7 @@ captures et recevoir les images directement.
 
 ## Aperçu
 
-L'application en mode capture (overlay plein écran, image de la maquette interactive `mockups/app-mockup.html`) :
-
-![Maquette de l'overlay de capture](mockups/overlay-capture.png)
+L'application vit dans la barre de menu (tray) et déclenche les captures via les outils MCP.
 
 (Les vraies captures du runner macOS CI restent téléchargeables en artifact `captures-macos-ci`.)
 
@@ -117,10 +115,9 @@ en artefact. Pour signer et notariser, renseigner `bundle.macOS.signingIdentity`
 `APPLE_CERTIFICATE`, `APPLE_SIGNING_IDENTITY`, puis `APPLE_ID` / `APPLE_PASSWORD` / `APPLE_TEAM_ID`
 (sans quoi l'app est signée ad-hoc et Gatekeeper la bloque sur une autre machine).
 
-L'app démarre dans la barre de menu (tray). « Ouvrir la capture » prend une capture
-plein écran (servant de fond) puis affiche l'**overlay transparent plein écran** :
-sélection en pointillés, détection des zones, modes Sélection / Fenêtre / Écran.
-`Échap` ou « Annuler » masque l'overlay.
+L'app démarre dans la barre de menu (tray). « Capturer l'écran » prend directement une
+capture plein écran, sans overlay plein écran ; les captures par fenêtre ou par zone
+passent par les outils MCP (`capture_window`, `capture_region`).
 
 ## Roadmap multi-plateforme
 

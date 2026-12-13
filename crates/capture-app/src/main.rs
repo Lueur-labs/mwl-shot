@@ -3,14 +3,12 @@
 use base64::Engine;
 use capture_core::{provider_for, CaptureOptions, CaptureProvider, DisplayInfo, Rect, WindowInfo};
 use serde::Serialize;
-use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Manager, State, WindowEvent};
+use tauri::{AppHandle, State};
 
 struct AppState {
     provider: Box<dyn CaptureProvider>,
-    background: Mutex<Option<String>>,
 }
 
 #[derive(Serialize)]
@@ -76,47 +74,20 @@ fn list_displays(state: State<'_, AppState>) -> Result<Vec<DisplayInfo>, String>
     state.provider.list_displays().map_err(|e| e.to_string())
 }
 
-#[tauri::command]
-fn prepare_overlay(state: State<'_, AppState>, app: AppHandle) -> Result<String, String> {
-    let result = state
-        .provider
-        .capture_full_screen(&CaptureOptions::default())
-        .map_err(|e| e.to_string())?;
-    let bytes = std::fs::read(&result.file_path).map_err(|e| e.to_string())?;
-    *state.background.lock().unwrap() =
-        Some(base64::engine::general_purpose::STANDARD.encode(bytes));
-    if let Some(window) = app.get_webview_window("main") {
-        window.show().map_err(|e| e.to_string())?;
-        let _ = window.set_focus();
-    }
-    Ok(result.file_path)
-}
-
-#[tauri::command]
-fn get_background(state: State<'_, AppState>) -> Option<String> {
-    state.background.lock().unwrap().clone()
-}
-
-#[tauri::command]
-fn hide_overlay(app: AppHandle) -> Result<(), String> {
-    if let Some(window) = app.get_webview_window("main") {
-        window.hide().map_err(|e| e.to_string())?;
-    }
-    Ok(())
-}
-
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
-    let capture_item = MenuItem::with_id(app, "capture", "Ouvrir la capture", true, None::<&str>)?;
+    let capture_item = MenuItem::with_id(app, "capture", "Capturer l'écran", true, None::<&str>)?;
     let quit_item = MenuItem::with_id(app, "quit", "Quitter", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&capture_item, &quit_item])?;
     TrayIconBuilder::new()
         .icon_templated(tauri::include_image!("icons/tray-template.png"))
-        .tooltip("Capture MCP")
+        .tooltip("mwl-shot")
         .menu(&menu)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "capture" => {
                 if let Some(state) = app.try_state::<AppState>() {
-                    let _ = prepare_overlay(state, app.clone());
+                    let _ = state
+                        .provider
+                        .capture_full_screen(&CaptureOptions::default());
                 }
             }
             "quit" => app.exit(0),
@@ -136,28 +107,15 @@ fn main() {
     };
 
     tauri::Builder::default()
-        .manage(AppState {
-            provider,
-            background: Mutex::new(None),
-        })
+        .manage(AppState { provider })
         .invoke_handler(tauri::generate_handler![
             capture_full,
             capture_region,
             capture_window,
             list_windows,
-            list_displays,
-            prepare_overlay,
-            get_background,
-            hide_overlay
+            list_displays
         ])
         .setup(|app| {
-            if let Some(window) = app.get_webview_window("main") {
-                window.on_window_event(|event| {
-                    if let WindowEvent::CloseRequested { api, .. } = event {
-                        api.prevent_close();
-                    }
-                });
-            }
             build_tray(app.handle())?;
             Ok(())
         })

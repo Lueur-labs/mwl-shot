@@ -1,0 +1,34 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  publish-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: T\u00e9l\u00e9charger le .dmg (dernier run dmg.yml r\u00e9ussi sur main)
+        run: |
+          RUN_ID=$(gh run list --workflow dmg.yml --branch main --status success --limit 1 --json databaseId -q '.[0].databaseId')
+          gh run download "$RUN_ID" -n dmg-macos --dir artifacts
+          ls -lh artifacts/
+      - name: T\u00e9l\u00e9charger le .msi (dernier run installer-windows.yml r\u00e9ussi sur main)
+        run: |
+          RUN_ID=$(gh run list --workflow installer-windows.yml --branch main --status success --limit 1 --json databaseId -q '.[0].databaseId')
+          gh run download "$RUN_ID" -n capture-app-windows-msi --dir artifacts
+          ls -lh artifacts/
+      - name: Cr\u00e9er la GitHub Release avec les artefacts
+        run: |
+          gh release create "$GITHUB_REF_NAME" artifacts/*.dmg artifacts/*.msi \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes

@@ -81,3 +81,24 @@ jobs:
         with:
           name: captures-macos-ci
           path: artifacts/*.png
+
+  version-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (dépôt au format sha256)
+        run: |
+          git init --object-format=sha256 .
+          git fetch --depth=1 "$REPO_URL" "${{ github.event.pull_request.head.sha || github.sha }}"
+          git checkout FETCH_HEAD
+      - name: Vérifier que Cargo.toml (workspace) et tauri.conf.json ont la même version
+        run: |
+          python3 - <<'EOF'
+          import json, re, sys
+          cargo = open("Cargo.toml").read()
+          m = re.search(r'\[workspace\.package\]\s*\nversion\s*=\s*"([^"]+)"', cargo)
+          tauri = json.load(open("crates/capture-app/tauri.conf.json"))
+          if not m or m.group(1) != tauri["version"]:
+              print(f"Divergence de version : Cargo.toml={m.group(1) if m else '?'} tauri.conf.json={tauri['version']}")
+              sys.exit(1)
+          print(f"Versions alignées : {tauri['version']}")
+          EOF

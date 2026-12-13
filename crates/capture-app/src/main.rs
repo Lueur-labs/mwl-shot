@@ -5,7 +5,7 @@ use capture_core::{provider_for, CaptureOptions, CaptureProvider, DisplayInfo, R
 use serde::Serialize;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 
 struct AppState {
     provider: Box<dyn CaptureProvider>,

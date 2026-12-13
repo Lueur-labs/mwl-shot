@@ -1,4 +1,4 @@
-# Capture MCP
+# mwl-shot
 
 [![tests](https://github.com/Lueur-labs/mwl-shot/actions/workflows/tests.yml/badge.svg)](https://github.com/Lueur-labs/mwl-shot/actions/workflows/tests.yml)
 
@@ -108,8 +108,8 @@ Le bundling est actif (`bundle.active`) et ciblé sur `app` + `dmg`, avec le jeu
 `crates/capture-app/icons/` (dérivé de `mockups/logo-cadre-noir.svg`). Sorties attendues sur macOS :
 
 ```
-target/release/bundle/macos/Capture MCP.app
-target/release/bundle/dmg/Capture MCP_0.1.0_<arch>.dmg
+target/release/bundle/macos/mwl-shot.app
+target/release/bundle/dmg/mwl-shot_0.1.0_<arch>.dmg
 ```
 
 Le `.dmg` n'est produit que sur macOS ; la CI le construit dans le job `bundle-macos` et le publie

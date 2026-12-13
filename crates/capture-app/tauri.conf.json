@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Capture MCP",
+  "productName": "mwl-shot",
   "version": "0.1.0",
-  "identifier": "com.capture-mcp.app",
+  "identifier": "com.mwl-shot.app",
   "build": {
     "frontendDist": "frontend"
   },

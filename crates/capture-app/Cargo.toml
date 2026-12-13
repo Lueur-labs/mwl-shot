@@ -3,7 +3,7 @@ name = "capture-app"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Application de bureau Tauri (fenêtre + tray) pour Capture MCP"
+description = "Application de bureau Tauri (fenêtre + tray) pour mwl-shot"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

@@ -1,3 +1,5 @@
+#[cfg(target_os = "linux")]
+use crate::linux::LinuxCaptureProvider;
 use crate::macos::MacOsCaptureProvider;
 use crate::provider::CaptureProvider;
 #[cfg(target_os = "windows")]
@@ -7,7 +9,9 @@ use std::fmt;
 
 #[cfg(target_os = "windows")]
 pub const SUPPORTED_PLATFORMS: &[&str] = &["macos", "darwin", "windows", "win32"];
-#[cfg(not(target_os = "windows"))]
+#[cfg(target_os = "linux")]
+pub const SUPPORTED_PLATFORMS: &[&str] = &["macos", "darwin", "linux"];
+#[cfg(not(any(target_os = "windows", target_os = "linux")))]
 pub const SUPPORTED_PLATFORMS: &[&str] = &["macos", "darwin"];
 
 #[derive(Debug)]
@@ -28,10 +32,12 @@ pub fn is_supported_platform(platform: &str) -> bool {
 pub fn provider_for(platform: &str) -> Result<Box<dyn CaptureProvider>, ProviderError> {
     match platform {
         "macos" | "darwin" => Ok(Box::new(MacOsCaptureProvider)),
+        #[cfg(target_os = "linux")]
+        "linux" => Ok(Box::new(LinuxCaptureProvider)),
         #[cfg(target_os = "windows")]
         "windows" | "win32" => Ok(Box::new(WindowsCaptureProvider)),
         other => Err(ProviderError(format!(
-            "Plateforme non supportée pour le moment : \"{other}\". Support actuel : {}. Windows et Linux sont prévus ensuite.",
+            "Plateforme non supportée pour le moment : \"{other}\". Support actuel : {}.",
             SUPPORTED_PLATFORMS.join(", ")
         ))),
     }
@@ -53,12 +59,26 @@ mod tests {
 
     #[test]
     fn other_platforms_are_rejected_with_clear_message() {
-        let err = match provider_for("linux") {
+        let err = match provider_for("freebsd") {
             Err(e) => e.to_string(),
-            Ok(_) => panic!("linux ne devrait pas être supporté"),
+            Ok(_) => panic!("freebsd ne devrait pas être supporté"),
         };
         assert!(err.contains("non supportée"), "message: {err}");
         assert!(err.contains("macos"));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_is_supported() {
+        let provider = provider_for("linux").unwrap();
+        assert_eq!(provider.platform(), "linux");
+        assert!(is_supported_platform("linux"));
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    #[test]
+    fn linux_is_not_supported_off_linux() {
+        assert!(!is_supported_platform("linux"));
     }
 
     #[cfg(target_os = "windows")]

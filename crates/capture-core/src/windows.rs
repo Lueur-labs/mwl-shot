@@ -1,6 +1,8 @@
 use crate::output::build_capture_file_path;
 use crate::provider::{CaptureError, CaptureProvider, CaptureResultT};
-use crate::types::{CaptureOptions, CaptureResult, DisplayInfo, Rect, WindowInfo, CAPTURE_MIME_TYPE};
+use crate::types::{
+    CaptureOptions, CaptureResult, DisplayInfo, Rect, WindowInfo, CAPTURE_MIME_TYPE,
+};
 use std::sync::mpsc;
 use std::time::Duration;
 use windows::core::{factory, Interface, Ref, BOOL, HSTRING};

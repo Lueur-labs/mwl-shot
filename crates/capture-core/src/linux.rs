@@ -1,6 +1,8 @@
 use crate::output::build_capture_file_path;
 use crate::provider::{CaptureError, CaptureProvider, CaptureResultT};
-use crate::types::{CaptureOptions, CaptureResult, DisplayInfo, Rect, WindowInfo, CAPTURE_MIME_TYPE};
+use crate::types::{
+    CaptureOptions, CaptureResult, DisplayInfo, Rect, WindowInfo, CAPTURE_MIME_TYPE,
+};
 use std::path::Path;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

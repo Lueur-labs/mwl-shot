@@ -3,6 +3,7 @@
 use base64::Engine;
 use capture_core::{provider_for, CaptureOptions, CaptureProvider, DisplayInfo, Rect, WindowInfo};
 use serde::Serialize;
+use tauri::dialog::DialogExt;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, State};
@@ -85,9 +86,18 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         .on_menu_event(|app, event| match event.id().as_ref() {
             "capture" => {
                 if let Some(state) = app.try_state::<AppState>() {
-                    let _ = state
-                        .provider
-                        .capture_full_screen(&CaptureOptions::default());
+                    match state.provider.capture_full_screen(&CaptureOptions::default()) {
+                        Ok(result) => {
+                            eprintln!("capture enregistrée : {}", result.file_path);
+                        }
+                        Err(e) => {
+                            let msg = format!(
+                                "Échec de la capture : {e}\n\nSur macOS, vérifiez que mwl-shot a l'autorisation « Enregistrement d'écran » (Réglages Système → Confidentialité et sécurité)."
+                            );
+                            eprintln!("{msg}");
+                            app.dialog().message(msg);
+                        }
+                    }
                 }
             }
             "quit" => app.exit(0),

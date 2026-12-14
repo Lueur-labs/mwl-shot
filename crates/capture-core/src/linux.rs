@@ -1,6 +1,8 @@
 use crate::output::build_capture_file_path;
 use crate::provider::{CaptureError, CaptureProvider, CaptureResultT};
-use crate::types::{CaptureOptions, CaptureResult, DisplayInfo, Rect, WindowInfo};
+use crate::types::{
+    CaptureOptions, CaptureResult, DisplayInfo, Rect, WindowInfo, CAPTURE_MIME_TYPE,
+};
 use std::path::Path;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -81,7 +83,7 @@ fn finish(file: &Path, width: u32, height: u32, rgba: &[u8]) -> CaptureResultT<C
     write_png_rgba(file, width, height, rgba)?;
     Ok(CaptureResult {
         file_path: file.to_string_lossy().to_string(),
-        mime_type: "image/png".to_string(),
+        mime_type: CAPTURE_MIME_TYPE.to_string(),
     })
 }
 

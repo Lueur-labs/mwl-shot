@@ -1,6 +1,8 @@
 use crate::output::build_capture_file_path;
 use crate::provider::{CaptureError, CaptureProvider, CaptureResultT};
-use crate::types::{CaptureOptions, CaptureResult, DisplayInfo, Rect, WindowInfo};
+use crate::types::{
+    CaptureOptions, CaptureResult, DisplayInfo, Rect, WindowInfo, CAPTURE_MIME_TYPE,
+};
 use std::process::Command;
 
 pub fn args_for_full_screen(file: &str, display_id: Option<u32>) -> Vec<String> {
@@ -88,7 +90,7 @@ impl CaptureProvider for MacOsCaptureProvider {
         run_command("screencapture", &args)?;
         Ok(CaptureResult {
             file_path: file.to_string_lossy().to_string(),
-            mime_type: "image/png".to_string(),
+            mime_type: CAPTURE_MIME_TYPE.to_string(),
         })
     }
 
@@ -102,7 +104,7 @@ impl CaptureProvider for MacOsCaptureProvider {
         run_command("screencapture", &args)?;
         Ok(CaptureResult {
             file_path: file.to_string_lossy().to_string(),
-            mime_type: "image/png".to_string(),
+            mime_type: CAPTURE_MIME_TYPE.to_string(),
         })
     }
 
@@ -116,7 +118,7 @@ impl CaptureProvider for MacOsCaptureProvider {
         run_command("screencapture", &args)?;
         Ok(CaptureResult {
             file_path: file.to_string_lossy().to_string(),
-            mime_type: "image/png".to_string(),
+            mime_type: CAPTURE_MIME_TYPE.to_string(),
         })
     }
 
@@ -126,7 +128,7 @@ impl CaptureProvider for MacOsCaptureProvider {
         run_command("screencapture", &args)?;
         Ok(CaptureResult {
             file_path: file.to_string_lossy().to_string(),
-            mime_type: "image/png".to_string(),
+            mime_type: CAPTURE_MIME_TYPE.to_string(),
         })
     }
 

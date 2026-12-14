@@ -36,3 +36,27 @@ pub struct CaptureResult {
     pub file_path: String,
     pub mime_type: String,
 }
+
+/// Type MIME unique produit par tous les providers de capture.
+///
+/// PNG est un format sans perte : la capture écrite sur disque est bit-à-bit
+/// identique à ce que l'OS a produit. Aucune étape de post-traitement
+/// (floutage, compression avec perte, redimensionnement) n'est appliquée,
+/// donc aucune information d'écran ne peut être « récupérée » après coup
+/// depuis une zone censée être masquée — il n'existe tout simplement aucune
+/// zone masquée. Toute évolution vers un masquage devra rester irréversible
+/// (voir `docs/audit-floutage-non-reversibilite.md`).
+pub const CAPTURE_MIME_TYPE: &str = "image/png";
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn capture_mime_is_lossless_png() {
+        // Garde-fou : le format de sortie doit rester un PNG (sans perte).
+        // Un format avec perte introduirait une transformation des pixels
+        // et donc un risque de réversibilité d'un éventuel masquage.
+        assert_eq!(CAPTURE_MIME_TYPE, "image/png");
+    }
+}

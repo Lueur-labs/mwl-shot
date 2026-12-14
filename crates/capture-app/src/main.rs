@@ -3,8 +3,8 @@
 use base64::Engine;
 use capture_core::{provider_for, CaptureOptions, CaptureProvider, DisplayInfo, Rect, WindowInfo};
 use serde::Serialize;
-use tauri::dialog::DialogExt;
 use tauri::menu::{Menu, MenuItem};
+use tauri_plugin_dialog::DialogExt;
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, State};
 
@@ -117,6 +117,7 @@ fn main() {
     };
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(AppState { provider })
         .invoke_handler(tauri::generate_handler![
             capture_full,

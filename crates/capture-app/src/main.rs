@@ -4,9 +4,9 @@ use base64::Engine;
 use capture_core::{provider_for, CaptureOptions, CaptureProvider, DisplayInfo, Rect, WindowInfo};
 use serde::Serialize;
 use tauri::menu::{Menu, MenuItem};
-use tauri_plugin_dialog::DialogExt;
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, State};
+use tauri_plugin_dialog::DialogExt;
 
 struct AppState {
     provider: Box<dyn CaptureProvider>,

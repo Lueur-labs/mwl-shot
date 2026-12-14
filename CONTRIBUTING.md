@@ -1,4 +1,4 @@
-# Contribuer à Capture MCP
+# Contribuer à mwl-shot
 
 Toute personne disposant d'un compte GitHub peut ouvrir une issue ou une pull request sur ce
 dépôt. Les échanges se font en français.

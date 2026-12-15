@@ -1,0 +1,63 @@
+name: audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Revue globale trimestrielle : 1er janvier, avril, juillet, octobre à 06:00 UTC
+    - cron: '0 6 1 1,4,7,10 *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  REPO_URL: https://github.com/Lueur-labs/mwl-shot.git
+
+jobs:
+  clippy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (dépôt au format sha256)
+        run: |
+          git init --object-format=sha256 .
+          git fetch --depth=1 "$REPO_URL" "${{ github.event.pull_request.head.sha || github.sha }}"
+          git checkout FETCH_HEAD
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Clippy (warnings bloquants)
+        run: cargo clippy --all-targets -- -D warnings
+
+  cargo-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (dépôt au format sha256)
+        run: |
+          git init --object-format=sha256 .
+          git fetch --depth=1 "$REPO_URL" "${{ github.event.pull_request.head.sha || github.sha }}"
+          git checkout FETCH_HEAD
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Installer cargo-audit
+        run: cargo install cargo-audit --locked
+      - name: Audit des dépendances (base RUSTSEC)
+        run: cargo audit
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (dépôt au format sha256, historique complet pour le scan)
+        run: |
+          git init --object-format=sha256 .
+          git fetch "$REPO_URL" "${{ github.event.pull_request.head.sha || github.sha }}"
+          git checkout FETCH_HEAD
+      - name: Installer gitleaks
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz -o /tmp/gitleaks.tar.gz
+          tar -xzf /tmp/gitleaks.tar.gz -C /usr/local/bin gitleaks
+      - name: Scan des secrets (historique complet, secrets redactés)
+        run: gitleaks detect --source . --no-banner --redact --log-opts=--all

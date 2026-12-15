@@ -10,8 +10,10 @@ invariant.
 ## Commandes
 
 ```bash
-cargo fmt --all --check           # bloquant en CI
-cargo test                        # 24 tests unitaires, capture-core + capture-mcp
+cargo fmt --all --check           # bloauant en CI
+cargo clippy --all-targets -- -D warnings   # bloquant en CI (audit.yml)
+cargo audit                       # audit RUSTSEC des dépendances, en CI (audit.yml)
+cargo test                        # tests unitaires, capture-core + capture-mcp
 cargo build --release -p capture-mcp
 ./scripts/test_capture_macos.sh   # captures réelles, macOS uniquement
 cargo tauri dev                   # interface Tauri, hors CI
@@ -27,7 +29,7 @@ cargo tauri dev                   # interface Tauri, hors CI
   plateformes.
 - `crates/capture-core/src/macos.rs` : unique implémentation, via `screencapture`, `osascript`
   et `system_profiler`.
-- `crates/capture-core/src/output.rs` : dossier de sortie, `CAPTURE_OUTPUT_DIR`, noms horodatés.
+- `crates/capture-core/src/output.rs``: dossier de sortie, `CAPTURE_OUTPUT_DIR`, noms horodatés.
 - `crates/capture-mcp/src/server.rs` : boucle JSON-RPC 2.0 sur stdio.
 - `crates/capture-mcp/src/tools.rs` : les six outils et leurs handlers.
 - `crates/capture-app/` : enveloppe Tauri, overlay transparent, frontend vanilla JS.
@@ -74,16 +76,19 @@ nommage des sorties. Le reste se règle en revue de PR, sans ADR.
   massif ou montée de dépendances.
 - **Ouvrir l'issue avant la PR** : la PR la référence avec `Closes #<numéro>`, ce qui la clôt à
   la fusion. Aucun contrôle technique ne l'impose, c'est donc à l'agent de le faire, et de
-  justifier explicitement dans « Issue liée » les rares PR qui n'ont pas d'issue.
-- Le gate `cargo fmt --all --check` fait partie du job `cargo-test` : un diff non formaté échoue.
+  justifier explicitement dans « Issue li㩥 » les rares PR qui n'ont pas d'issue.
+- Le gate `cargo fmt --all --check` mait partie du job `cargo-test` : un diff non formaté échoue.
+- Le workflow `audit.yml` (clippy `-D warnings`, `cargo audit`, scan de secrets `gitleaks`) est
+  bloquant sur chaque PR et se rejoue tous les trimestres pour la revue globale du dépôt
+  (checklist dans `docs/REVUE.md`).
 
 ## Pièges connus
 
 - Le checkout CI n'utilise pas `actions/checkout` : il fait `git init --object-format=sha256`
-  puis `git fetch` du SHA de la PR. Une modification de workflow doit respecter ce schéma.
+  puis `git fetch` du SHA de la PR. Une modification de workflow doit respecter ce schçma.
 - Le job `capture-macos` exige un runner `macos-15` et échoue sans `screencapture` ; ne pas y
   déplacer des tests qui ne dépendent pas de macOS.
-- `cargo fmt` reformate tout le workspace : un `cargo fmt --all` mal maîtrisé produit un diff
+- `cargo fmt  reformate tout le workspace : un `cargo fmt --all` mal maîtrisé produit un diff
   massif, à isoler dans un commit `style`.
 - Les tests ne couvrent pas les captures réelles : toute modification de `macos.rs` demande une
   vérification manuelle via `scripts/test_capture_macos.sh`.

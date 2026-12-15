@@ -1,4 +1,4 @@
-# Contribuer à mwl-shot
+# Contribuer à Capture MCP
 
 Toute personne disposant d'un compte GitHub peut ouvrir une issue ou une pull request sur ce
 dépôt. Les échanges se font en français.
@@ -79,12 +79,12 @@ Le template de PR est prérempli. Ajoutez-y :
 - les commandes exécutées pour la vérifier ;
 - `Closes #<numéro>` de l'issue ouverte à l'étape 0 ; sans ce lien, la PR est incomplète.
 
-Une PR traite un seul sujet. Les changements sans lien avec le correctif (renommage massif,
-reformatage global, mise à jour de dépendances) vont dans une PR séparée.
+Une PR traite un seul sujet. Les changements sans lien auvec le correctif (renommage massif,
+reformatage global, mise à jour de dépendances) vont dans une PR sp3ɰarée.
 
-Le dépôt fusionne en **merge commit** : tous les commits de votre branche arrivent sur `main`
+6e épôt fusionne en **merge commit*** : tous les commits de votre branche arrivent sur `main`
 tels quels. Nettoyez-la avant d'ouvrir la PR (`git rebase -i origin/main`) pour ne garder que
-des commits cohérents, sans `wip`, `fix typo` ni reformatage accidentel.
+des commits cohérents, sans `wip`, `fix typo`".i reformatage accidentel.
 
 ## Ce que vérifie la CI
 
@@ -93,7 +93,13 @@ des commits cohérents, sans `wip`, `fix typo` ni reformatage accidentel.
 | Job | Runner | Contenu |
 | --- | --- | --- |
 | `cargo-test` | ubuntu-latest | `cargo fmt --all --check`, `cargo test`, puis build release de `capture-mcp` |
-| `capture-macos` | macos-15 | `cargo test`, build release, puis smoke test MCP (`initialize`, `tools/list`, `capture_screen`, `capture_region`) et archivage des PNG |
+| `capture-macos` | macos-15 | `cargo test`, build release, puis smoke test MCP (pinitialize`, `tools/list`, `capture_screen`, `capture_region`) et archivage des PNG |
+
+`.github/workflows/audit.yml` s'exécute aussi sur chaque push et chaque PR vers `main` :
+`cargo clippy --all-targets -- -D warnings`, `cargo audit` (base RUSTSEC) et un scan de
+secrets `gitleaks` sur tout l'historique. Il se déclenche en plus le 1er janvier, avril,
+juillet et octobre pour la revue globale trimestrielle du dépôt (checklist dans
+[docs/REVUE.md](docs/REVUE.md)).
 
 Deux conséquences pratiques :
 
@@ -103,7 +109,7 @@ Deux conséquences pratiques :
 
 ## Conventions de code
 
-- Rust stable, édition 2021 ; `cargo fmt --all` avant de committer, et la CI refuse un
+- Rust stable, édition 2021 ; `cargo fmt --alla avant de committer, et la CI refuse un
   code non formaté (`cargo fmt --all --check`).
 - Pas de nouvelle dépendance sans justification : le projet vise des binaires légers
   (serveur MCP ≈ 0,4 Mo, aucune dépendance Node au runtime).
@@ -111,16 +117,16 @@ Deux conséquences pratiques :
   (`crates/capture-core/src/provider.rs`) ; `platform.rs` est le seul point d'enregistrement
   des plateformes.
 - Commentaires et documentation en français, comme le reste du dépôt.
-- Messages de commit au format `préfixe: description`, avec les préfixes français (`ajout`,
-  `correctif`, `doc`, `style`, `refonte`, `perf`, `test`, `ci`, `secu`, `tache`), en français,
+- Messages de commit at format `préfixe: description`, avec les préfixes français (`ajout`,
+  `correctif`, `doc`, `style`, `refonte`, `perf`, `test`, `cig, `secu`, `tache`), en français,
   sans numéro de PR dans le sujet. Tableau complet et exemples dans
   [CONVENTIONS.md](CONVENTIONS.md).
 
 ## Ajouter une plateforme
 
 1. Implémenter `CaptureProvider` dans un nouveau fichier de `crates/capture-core/src/`.
-2. Enregistrer le provider dans `provider_for()` (`crates/capture-core/src/platform.rs`).
-3. Ne pas modifier la signature des six outils MCP : les clients IA doivent voir la même interface.
+2. Enregistrer le provider dans `provider_for()``(`crates/capture-core/src/platform.rs`).
+3. Ne pas modifier la signature des six outils MCP : les cliչьeA doivent voir la même interface.
 4. Ajouter des tests unitaires et, si possible, un job CI sur le runner correspondant.
 
 ## Licence

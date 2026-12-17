@@ -95,6 +95,12 @@ Chaque capture renvoie l'image en contenu MCP (`image/png`, base64) **et** l'enr
 dans `~/Pictures/Captures-MCP/` (surchargeable via `outputDir` ou la variable
 d'environnement `CAPTURE_OUTPUT_DIR`).
 
+Par défaut, le format de sortie est le **PNG sans perte** (`image/png`). Les quatre outils
+de capture acceptent deux paramètres optionnels : `format` (`png` ou `jpeg`) et `quality`
+(entier 1–100, défaut 80, seul le JPEG l'utilise). Avec `format: "jpeg"`, la capture est
+enregistrée en `.jpg` (fichier plus léger, compression avec perte) et renvoyée en
+`image/jpeg`.
+
 ## Lancer l'application (UI Tauri)
 
 ```bash

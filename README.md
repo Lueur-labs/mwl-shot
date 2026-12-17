@@ -129,3 +129,19 @@ Le trait `CaptureProvider` isole toute la logique spécifique à l'OS :
 
 Pour ajouter une plateforme : implémenter `CaptureProvider` et l'ajouter à `provider_for()`.
 Le contrat des outils MCP reste identique, les clients IA ne voient aucune différence.
+
+## Pour les entreprises
+
+mwl-shot reste un projet indépendant : aucun contrat-cadre ni engagement lourd n'est requis,
+un simple email suffit pour échanger.
+
+- **Développement sur mesure** — fonctionnalités dédiées (nouveaux outils MCP, formats de
+  sortie métier, règles de nommage) et intégration dans votre système d'information
+  (déploiement interne, supervision, chemins de sortie pilotés). Le socle reste distribué sous
+  licence GPL v3 ; les développements spécifiques peuvent être menés sur une branche privée.
+- **Distribution en marque blanche** — rebranding complet de l'application Tauri (nom, icônes,
+  identité visuelle) et distribution interne sous votre marque, à partir de la même base de
+  code.
+
+**Contact** : écrivez-nous par email à l'adresse de contact publiée sur le profil GitHub de
+l'organisation « Lueur-labs ».

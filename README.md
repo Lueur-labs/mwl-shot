@@ -119,6 +119,25 @@ L'app démarre dans la barre de menu (tray). « Capturer l'écran » prend direc
 capture plein écran, sans overlay plein écran ; les captures par fenêtre ou par zone
 passent par les outils MCP (`capture_window`, `capture_region`).
 
+### Mode de capture par défaut (application)
+
+L'action « Capturer » de la barre de menu lance par défaut une capture plein écran.
+La variable d'environnement `CAPTURE_DEFAULT_MODE` choisit le mode lancé, pour ne pas
+rechoisir à chaque capture :
+
+| Valeur | Mode lancé |
+| --- | --- |
+| `screen` (défaut) | Écran complet |
+| `window` | Fenêtre au premier plan |
+| `selection` | Sélection interactive d'une zone |
+
+Les formes françaises (`écran`, `fenêtre`, `sélection`) sont aussi acceptées ; une valeur
+absente ou invalide retombe sur `screen`. Exemple :
+
+```bash
+CAPTURE_DEFAULT_MODE=selection cargo tauri dev
+```
+
 ## Roadmap multi-plateforme
 
 Le trait `CaptureProvider` isole toute la logique spécifique à l'OS :

@@ -1,7 +1,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use base64::Engine;
-use capture_core::{provider_for, CaptureOptions, CaptureProvider, DisplayInfo, Rect, WindowInfo};
+use capture_core::provider::CaptureError;
+use capture_core::{
+    provider_for, resolve_default_mode, CaptureMode, CaptureOptions, CaptureProvider,
+    CaptureResult, DisplayInfo, Rect, WindowInfo,
+};
 use serde::Serialize;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
@@ -10,6 +14,30 @@ use tauri_plugin_dialog::DialogExt;
 
 struct AppState {
     provider: Box<dyn CaptureProvider>,
+    default_mode: CaptureMode,
+}
+
+/// Lance le mode de capture par défaut sur le provider.
+///
+/// Le mode « fenêtre » capture la fenêtre au premier plan : `list_windows`
+/// renvoie les fenêtres de l'avant vers l'arrière, la première est donc
+/// la fenêtre active.
+fn capture_with_mode(
+    provider: &dyn CaptureProvider,
+    mode: CaptureMode,
+) -> Result<CaptureResult, CaptureError> {
+    let options = CaptureOptions::default();
+    match mode {
+        CaptureMode::Screen => provider.capture_full_screen(&options),
+        CaptureMode::Selection => provider.capture_interactive(&options),
+        CaptureMode::Window => {
+            let windows = provider.list_windows()?;
+            match windows.first() {
+                Some(window) => provider.capture_window(window.id, &options),
+                None => Err(CaptureError::Parse("aucune fenêtre visible".to_string())),
+            }
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -75,8 +103,8 @@ fn list_displays(state: State<'_, AppState>) -> Result<Vec<DisplayInfo>, String>
     state.provider.list_displays().map_err(|e| e.to_string())
 }
 
-fn build_tray(app: &AppHandle) -> tauri::Result<()> {
-    let capture_item = MenuItem::with_id(app, "capture", "Capturer l'écran", true, None::<&str>)?;
+fn build_tray(app: &AppHandle, default_mode: CaptureMode) -> tauri::Result<()> {
+    let capture_item = MenuItem::with_id(app, "capture", default_mode.label(), true, None::<&str>)?;
     let quit_item = MenuItem::with_id(app, "quit", "Quitter", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&capture_item, &quit_item])?;
     TrayIconBuilder::new()
@@ -86,7 +114,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         .on_menu_event(|app, event| match event.id().as_ref() {
             "capture" => {
                 if let Some(state) = app.try_state::<AppState>() {
-                    match state.provider.capture_full_screen(&CaptureOptions::default()) {
+                    match capture_with_mode(state.provider.as_ref(), state.default_mode) {
                         Ok(result) => {
                             eprintln!("capture enregistrée : {}", result.file_path);
                         }
@@ -115,10 +143,14 @@ fn main() {
             std::process::exit(1);
         }
     };
+    let default_mode = resolve_default_mode();
 
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .manage(AppState { provider })
+        .manage(AppState {
+            provider,
+            default_mode,
+        })
         .invoke_handler(tauri::generate_handler![
             capture_full,
             capture_region,
@@ -127,7 +159,7 @@ fn main() {
             list_displays
         ])
         .setup(|app| {
-            build_tray(app.handle())?;
+            build_tray(app.handle(), default_mode)?;
             Ok(())
         })
         .run(tauri::generate_context!())

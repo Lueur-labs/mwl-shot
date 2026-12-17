@@ -1,3 +1,5 @@
+🌐 Langue : **🇫🇷 Français** · [🇬🇧 English version](README.en.md)
+
 # mwl-shot
 
 [![tests](https://github.com/Lueur-labs/mwl-shot/actions/workflows/tests.yml/badge.svg)](https://github.com/Lueur-labs/mwl-shot/actions/workflows/tests.yml)

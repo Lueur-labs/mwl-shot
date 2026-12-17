@@ -1,0 +1,133 @@
+🌐 Language: [🇫🇷 Version française](README.md) · **🇬🇧 English**
+
+# mwl-shot
+
+[![tests](https://github.com/Lueur-labs/mwl-shot/actions/workflows/tests.yml/badge.svg)](https://github.com/Lueur-labs/mwl-shot/actions/workflows/tests.yml)
+
+**MCP-compatible** (Model Context Protocol) screen capture application, written in **Rust**
+to be as lightweight as possible: an AI assistant (Claude Desktop, etc.) can trigger
+captures and receive the images directly.
+
+## Overview
+
+The app lives in the menu bar (tray) and triggers captures through the MCP tools.
+
+(Real captures from the macOS CI runner remain downloadable as the `captures-macos-ci` artifact.)
+
+- **Platform v1: macOS** (via `screencapture` / `osascript` / `system_profiler`, no native code required)
+- **Roadmap: remaining Linux** (see below)
+- **Sizes**: MCP server ≈ 0.4 MB (release); Tauri app ≈ a few MB (vs ~150–200 MB with Electron)
+
+## Architecture (Rust workspace)
+
+```
+crates/
+├── capture-core/    Library: CaptureProvider trait + per-OS providers + file output
+│   ├── provider.rs      CaptureProvider contract (synchronous, Send + Sync)
+│   ├── macos.rs         macOS provider (screencapture / osascript JXA / system_profiler)
+│   ├── platform.rs      Platform registry (darwin supported, win32/linux next)
+│   ├── output.rs        Output folder + timestamped file names
+│   └── types.rs         Rect, WindowInfo, DisplayInfo, CaptureResult…
+├── capture-mcp/     MCP server binary: JSON-RPC 2.0 over stdio, no external runtime
+│   ├── server.rs        Protocol loop (initialize, tools/list, tools/call, ping, JSON-RPC errors)
+│   └── tools.rs         The 6 MCP tools + handlers
+└── capture-app/     Tauri desktop app (window + tray), shares capture-core
+    └── frontend/    Minimal UI (vanilla JS, window.__TAURI__)
+```
+
+`default-members` = `capture-core` + `capture-mcp`: `cargo build` / `cargo test` at the root
+only compile the core and the server (the Tauri app requires desktop system libraries,
+present natively on macOS).
+
+## Prerequisites
+
+- Rust (`rustup`, stable toolchain)
+- macOS (v1) for real captures — `screencapture` and `osascript` ship with the system
+- For the UI: Tauri CLI (`cargo install tauri-cli` or `npm i -g @tauri-apps/cli`)
+
+## Build & tests
+
+```bash
+cargo build --release     # core + MCP server
+cargo test                # 24 unit tests
+```
+
+Tests run **automatically** on every push/PR to `main`
+(workflow `.github/workflows/tests.yml`, ubuntu runner: `cargo test` + release build of the MCP server).
+
+To test **real captures on macOS** (outside CI, on a Mac):
+
+```bash
+./scripts/test_capture_macos.sh
+```
+
+## Using it as an MCP server (AI)
+
+```bash
+cargo run --release -p capture-mcp    # MCP server on stdio
+```
+
+Configuration for Claude Desktop (`~/Library/Application Support/Claude/claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "capture": {
+      "command": "/ABSOLUTE/PATH/capture-mcp/target/release/capture-mcp"
+    }
+  }
+}
+```
+
+The MCP server is a standalone binary (no Node dependency): it speaks JSON-RPC 2.0
+over stdio, one message per line.
+
+### Exposed tools
+
+| Tool | Description |
+| --- | --- |
+| `capture_screen` | Captures the full screen (or a given display via `display`) |
+| `capture_window` | Captures a window via its `windowId` |
+| `capture_region` | Captures a region `{x, y, width, height}` |
+| `capture_interactive` | Interactive capture (manual on-screen selection) |
+| `list_windows` | Lists visible windows with their identifiers |
+| `list_displays` | Lists available displays |
+
+Each capture returns the image as MCP content (`image/png`, base64) **and** saves it
+to `~/Pictures/Captures-MCP/` (overridable via `outputDir` or the `CAPTURE_OUTPUT_DIR`
+environment variable).
+
+## Running the app (Tauri UI)
+
+```bash
+cargo tauri dev        # development mode
+cargo tauri build      # app + dmg (macOS), see below for outputs
+```
+
+Bundling is enabled (`bundle.active`) and targets `app` + `dmg`, with the icon set
+`crates/capture-app/icons/` (derived from `mockups/logo-cadre-noir.svg`). Expected outputs on macOS:
+
+```
+target/release/bundle/macos/mwl-shot.app
+target/release/bundle/dmg/mwl-shot_0.1.0_<arch>.dmg
+```
+
+The `.dmg` is only produced on macOS; CI builds it in the `bundle-macos` job and publishes
+it as an artifact. To sign and notarize, set `bundle.macOS.signingIdentity` and the
+`APPLE_CERTIFICATE`, `APPLE_SIGNING_IDENTITY` variables, then `APPLE_ID` / `APPLE_PASSWORD` /
+`APPLE_TEAM_ID` (otherwise the app is ad-hoc signed and Gatekeeper blocks it on another machine).
+
+The app starts in the menu bar (tray). "Capture screen" takes a full-screen capture directly,
+without a full-screen overlay; window or region captures go through the MCP tools
+(`capture_window`, `capture_region`).
+
+## Cross-platform roadmap
+
+The `CaptureProvider` trait isolates all OS-specific logic:
+
+1. **macOS** ✅ — `screencapture` / `osascript` (done)
+2. **Windows** ✅ — native provider via `Windows.Graphics.Capture` (crate `windows`), registered in `platform.rs` (`capture_interactive` not supported: no native WGC picker)
+3. **Linux** 🔜 — `grim` (Wayland) / `xcap` (X11) / XDG portal
+
+To add a platform: implement `CaptureProvider` and register it in `provider_for()`.
+The MCP tool contract stays identical; AI clients see no difference.

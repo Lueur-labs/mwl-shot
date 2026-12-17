@@ -7,6 +7,10 @@ use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+
+/// Raccourci global de capture : ⌘⇧4 sur macOS, Ctrl+Maj+4 ailleurs.
+const CAPTURE_SHORTCUT: &str = "CommandOrControl+Shift+4";
 
 struct AppState {
     provider: Box<dyn CaptureProvider>,
@@ -75,6 +79,23 @@ fn list_displays(state: State<'_, AppState>) -> Result<Vec<DisplayInfo>, String>
     state.provider.list_displays().map_err(|e| e.to_string())
 }
 
+fn trigger_capture(app: &AppHandle) {
+    if let Some(state) = app.try_state::<AppState>() {
+        match state.provider.capture_full_screen(&CaptureOptions::default()) {
+            Ok(result) => {
+                eprintln!("capture enregistrée : {}", result.file_path);
+            }
+            Err(e) => {
+                let msg = format!(
+                    "Échec de la capture : {e}\n\nSur macOS, vérifiez que mwl-shot a l'autorisation « Enregistrement d'écran » (Réglages Système → Confidentialité et sécurité)."
+                );
+                eprintln!("{msg}");
+                app.dialog().message(msg);
+            }
+        }
+    }
+}
+
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let capture_item = MenuItem::with_id(app, "capture", "Capturer l'écran", true, None::<&str>)?;
     let quit_item = MenuItem::with_id(app, "quit", "Quitter", true, None::<&str>)?;
@@ -84,22 +105,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         .tooltip("mwl-shot")
         .menu(&menu)
         .on_menu_event(|app, event| match event.id().as_ref() {
-            "capture" => {
-                if let Some(state) = app.try_state::<AppState>() {
-                    match state.provider.capture_full_screen(&CaptureOptions::default()) {
-                        Ok(result) => {
-                            eprintln!("capture enregistrée : {}", result.file_path);
-                        }
-                        Err(e) => {
-                            let msg = format!(
-                                "Échec de la capture : {e}\n\nSur macOS, vérifiez que mwl-shot a l'autorisation « Enregistrement d'écran » (Réglages Système → Confidentialité et sécurité)."
-                            );
-                            eprintln!("{msg}");
-                            app.dialog().message(msg);
-                        }
-                    }
-                }
-            }
+            "capture" => trigger_capture(app),
             "quit" => app.exit(0),
             _ => {}
         })
@@ -118,6 +124,7 @@ fn main() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_global_shortcut::init())
         .manage(AppState { provider })
         .invoke_handler(tauri::generate_handler![
             capture_full,
@@ -128,6 +135,13 @@ fn main() {
         ])
         .setup(|app| {
             build_tray(app.handle())?;
+            app.global_shortcut()
+                .on_shortcut(CAPTURE_SHORTCUT, |app, _shortcut, event| {
+                    if event.state == ShortcutState::Pressed {
+                        trigger_capture(app);
+                    }
+                })
+                .map_err(|e| e.to_string())?;
             Ok(())
         })
         .run(tauri::generate_context!())

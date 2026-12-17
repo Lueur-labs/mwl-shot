@@ -117,7 +117,9 @@ en artefact. Pour signer et notariser, renseigner `bundle.macOS.signingIdentity`
 
 L'app démarre dans la barre de menu (tray). « Capturer l'écran » prend directement une
 capture plein écran, sans overlay plein écran ; les captures par fenêtre ou par zone
-passent par les outils MCP (`capture_window`, `capture_region`).
+passent par les outils MCP (`capture_window`, `capture_region`). Un raccourci clavier
+global (`⌘⇧4` sur macOS, `Ctrl+Maj+4` ailleurs) déclenche la même capture plein écran
+sans ouvrir le menu du tray.
 
 ## Roadmap multi-plateforme
 

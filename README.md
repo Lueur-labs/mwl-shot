@@ -1,5 +1,7 @@
 # mwl-shot
 
+🇬🇧 This document is in French — read the [English version](README.en.md).
+
 [![tests](https://github.com/Lueur-labs/mwl-shot/actions/workflows/tests.yml/badge.svg)](https://github.com/Lueur-labs/mwl-shot/actions/workflows/tests.yml)
 
 Application de capture d'écran **compatible MCP** (Model Context Protocol), écrite en **Rust**

@@ -28,7 +28,7 @@ crates/
 │   └── types.rs         Rect, WindowInfo, DisplayInfo, CaptureResult…
 ├── capture-mcp/     Binaire serveur MCP : JSON-RPC 2.0 over stdio, zéro runtime externe
 │   ├── server.rs        Boucle protocole (initialize, tools/list, tools/call, ping, erreurs JSON-RPC)
-│   └── tools.rs         Les 6 outils MCP + handlers
+│   └── tools.rs         Les 7 outils MCP + handlers
 └── capture-app/     Application de bureau Tauri (fenêtre + tray), partage capture-core
     └── frontend/    UI minimale (vanilla JS, window.__TAURI__)
 ```
@@ -47,7 +47,7 @@ présentes nativement sur macOS).
 
 ```bash
 cargo build --release     # cœur + serveur MCP
-cargo test                # 24 tests unitaires
+cargo test                # 35 tests unitaires
 ```
 
 Les tests tournent **automatiquement** à chaque push/PR sur `main`
@@ -90,10 +90,13 @@ sur stdio, un message par ligne.
 | `capture_interactive` | Capture interactive (sélection manuelle à l'écran) |
 | `list_windows` | Liste les fenêtres visibles avec leurs identifiants |
 | `list_displays` | Liste les écrans disponibles |
+| `last_capture` | Renvoie la dernière capture enregistrée (chemin + image PNG), pour reprendre là où l'on s'est arrêté |
 
 Chaque capture renvoie l'image en contenu MCP (`image/png`, base64) **et** l'enregistre
 dans `~/Pictures/Captures-MCP/` (surchargeable via `outputDir` ou la variable
-d'environnement `CAPTURE_OUTPUT_DIR`).
+d'environnement `CAPTURE_OUTPUT_DIR`). `last_capture` relit ce dossier pour renvoyer la
+capture la plus récente (utile pour reprendre une session là où elle s'est arrêtée) ; si
+aucune capture n'y figure, l'outil renvoie une erreur explicite.
 
 ## Lancer l'application (UI Tauri)
 

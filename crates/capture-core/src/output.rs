@@ -100,6 +100,42 @@ pub fn build_capture_file_path(output_dir: Option<&str>, kind: &str) -> std::io:
     Ok(dir.join(file))
 }
 
+/// Chemin de la capture la plus récente du dossier de sortie (`capture-*.png`),
+/// ou `None` si le dossier n'existe pas ou ne contient aucune capture.
+/// Critère principal : date de modification ; le nom horodaté sert de
+/// départage à seconde égale.
+pub fn last_capture_path(output_dir: Option<&str>) -> std::io::Result<Option<PathBuf>> {
+    let dir = resolve_output_dir(output_dir);
+    let entries = match fs::read_dir(&dir) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e),
+    };
+    let mut best: Option<(SystemTime, String, PathBuf)> = None;
+    for entry in entries {
+        let entry = entry?;
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        let Some(name) = entry.file_name().to_str().map(str::to_string) else {
+            continue;
+        };
+        if !(name.starts_with("capture-") && name.ends_with(".png")) {
+            continue;
+        }
+        let modified = entry.metadata()?.modified().unwrap_or(UNIX_EPOCH);
+        let replace = match &best {
+            None => true,
+            Some((m, n, _)) => (modified, &name) >= (*m, n),
+        };
+        if replace {
+            best = Some((modified, name, path));
+        }
+    }
+    Ok(best.map(|(_, _, path)| path))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -124,6 +160,34 @@ mod tests {
         assert!(path.to_str().unwrap().contains("capture-ecran-"));
         assert!(path.to_str().unwrap().ends_with(".png"));
         assert!(tmp.exists());
+        fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn last_capture_returns_most_recent_png() {
+        let tmp = env::temp_dir().join(format!("capture-core-last-{}", std::process::id()));
+        fs::create_dir_all(&tmp).unwrap();
+        fs::write(tmp.join("capture-a-20200101-000000.png"), b"old").unwrap();
+        fs::write(tmp.join("capture-b-20260101-000000.png"), b"new").unwrap();
+        fs::write(tmp.join("notes.txt"), b"pas une capture").unwrap();
+        let last = last_capture_path(Some(tmp.to_str().unwrap()))
+            .unwrap()
+            .unwrap();
+        assert!(last.to_str().unwrap().contains("capture-b-"));
+        fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn last_capture_is_none_when_dir_missing_or_empty() {
+        let tmp = env::temp_dir().join(format!("capture-core-last-empty-{}", std::process::id()));
+        // Dossier inexistant : pas d'erreur, juste aucune capture.
+        assert!(last_capture_path(Some(tmp.to_str().unwrap()))
+            .unwrap()
+            .is_none());
+        fs::create_dir_all(&tmp).unwrap();
+        assert!(last_capture_path(Some(tmp.to_str().unwrap()))
+            .unwrap()
+            .is_none());
         fs::remove_dir_all(&tmp).ok();
     }
 

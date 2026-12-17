@@ -28,7 +28,7 @@ crates/
 │   └── types.rs         Rect, WindowInfo, DisplayInfo, CaptureResult…
 ├── capture-mcp/     Binaire serveur MCP : JSON-RPC 2.0 over stdio, zéro runtime externe
 │   ├── server.rs        Boucle protocole (initialize, tools/list, tools/call, ping, erreurs JSON-RPC)
-│   └── tools.rs         Les 6 outils MCP + handlers
+│   └── tools.rs         Les 7 outils MCP + handlers
 └── capture-app/     Application de bureau Tauri (fenêtre + tray), partage capture-core
     └── frontend/    UI minimale (vanilla JS, window.__TAURI__)
 ```
@@ -47,7 +47,7 @@ présentes nativement sur macOS).
 
 ```bash
 cargo build --release     # cœur + serveur MCP
-cargo test                # 24 tests unitaires
+cargo test                # 39 tests unitaires (runner CI ubuntu)
 ```
 
 Les tests tournent **automatiquement** à chaque push/PR sur `main`
@@ -88,12 +88,18 @@ sur stdio, un message par ligne.
 | `capture_window` | Capture une fenêtre via son `windowId` |
 | `capture_region` | Capture une zone `{x, y, width, height}` |
 | `capture_interactive` | Capture interactive (sélection manuelle à l'écran) |
+| `capture_terminal` | Renvoie le scrollback du terminal actif en **texte brut** (bien plus léger qu'une image) |
 | `list_windows` | Liste les fenêtres visibles avec leurs identifiants |
 | `list_displays` | Liste les écrans disponibles |
 
 Chaque capture renvoie l'image en contenu MCP (`image/png`, base64) **et** l'enregistre
 dans `~/Pictures/Captures-MCP/` (surchargeable via `outputDir` ou la variable
-d'environnement `CAPTURE_OUTPUT_DIR`).
+d'environnement `CAPTURE_OUTPUT_DIR`). `capture_terminal` renvoie le texte brut du
+terminal en contenu MCP (`text`) et l'enregistre dans un fichier `.txt` au même endroit
+(`maxLines` limite le nombre de lignes renvoyées, fin du scrollback). Sur macOS, le
+scrollback est lu via `osascript` (Terminal.app) ; sur Linux, via `tmux capture-pane`
+quand le serveur tourne dans un pane tmux ; ailleurs, l'outil renvoie une erreur
+explicite.
 
 ## Lancer l'application (UI Tauri)
 

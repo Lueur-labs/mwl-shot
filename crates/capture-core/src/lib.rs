@@ -11,4 +11,7 @@ pub mod windows;
 
 pub use platform::{provider_for, ProviderError, SUPPORTED_PLATFORMS};
 pub use provider::CaptureProvider;
-pub use types::{CaptureOptions, CaptureResult, DisplayInfo, Rect, WindowInfo};
+pub use types::{
+    last_lines, CaptureOptions, CaptureResult, DisplayInfo, Rect, TerminalCapture, TerminalOptions,
+    WindowInfo,
+};

@@ -22,7 +22,7 @@ Une vulnérabilité ne se signale pas en issue publique : voir [SECURITY.md](SEC
 Ouvrez une issue avec le template « Demande de fonctionnalité » en décrivant l'usage visé,
 pas seulement la solution technique.
 
-Les six outils MCP exposés (voir le README) forment un contrat stable : une proposition qui
+Les sept outils MCP exposés (voir le README) forment un contrat stable : une proposition qui
 les modifie doit expliquer la compatibilité avec les clients existants (Claude Desktop, etc.).
 
 ## Proposer du code
@@ -120,7 +120,7 @@ Deux conséquences pratiques :
 
 1. Implémenter `CaptureProvider` dans un nouveau fichier de `crates/capture-core/src/`.
 2. Enregistrer le provider dans `provider_for()` (`crates/capture-core/src/platform.rs`).
-3. Ne pas modifier la signature des six outils MCP : les clients IA doivent voir la même interface.
+3. Ne pas modifier la signature des outils MCP existants : les clients IA doivent voir la même interface.
 4. Ajouter des tests unitaires et, si possible, un job CI sur le runner correspondant.
 
 ## Licence

@@ -28,7 +28,7 @@ crates/
 │   └── types.rs         Rect, WindowInfo, DisplayInfo, CaptureResult…
 ├── capture-mcp/     Binaire serveur MCP : JSON-RPC 2.0 over stdio, zéro runtime externe
 │   ├── server.rs        Boucle protocole (initialize, tools/list, tools/call, ping, erreurs JSON-RPC)
-│   └── tools.rs         Les 6 outils MCP + handlers
+│   └── tools.rs         Les 7 outils MCP + handlers
 └── capture-app/     Application de bureau Tauri (fenêtre + tray), partage capture-core
     └── frontend/    UI minimale (vanilla JS, window.__TAURI__)
 ```
@@ -90,6 +90,7 @@ sur stdio, un message par ligne.
 | `capture_interactive` | Capture interactive (sélection manuelle à l'écran) |
 | `list_windows` | Liste les fenêtres visibles avec leurs identifiants |
 | `list_displays` | Liste les écrans disponibles |
+| `last_capture` | Renvoie la dernière capture enregistrée (chemin + image PNG) |
 
 Chaque capture renvoie l'image en contenu MCP (`image/png`, base64) **et** l'enregistre
 dans `~/Pictures/Captures-MCP/` (surchargeable via `outputDir` ou la variable

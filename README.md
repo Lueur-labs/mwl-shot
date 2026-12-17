@@ -119,6 +119,10 @@ L'app démarre dans la barre de menu (tray). « Capturer l'écran » prend direc
 capture plein écran, sans overlay plein écran ; les captures par fenêtre ou par zone
 passent par les outils MCP (`capture_window`, `capture_region`).
 
+« Réglages… » ouvre un panneau unique et plat qui regroupe tous les réglages de l'app
+(dossier de sortie, format, raccourci clavier), sans menus imbriqués ; ils sont enregistrés
+dans `settings.json` (dossier de configuration de l'app).
+
 ## Roadmap multi-plateforme
 
 Le trait `CaptureProvider` isole toute la logique spécifique à l'OS :

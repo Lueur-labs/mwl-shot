@@ -1,7 +1,7 @@
 # 0003 — Revue de code régulière : garde-fous CI bloquants et revue globale trimestrielle
 
 - Statut : accepté
-- Date : 2026-12-15
+- Date : 2026-12-17
 
 ## Contexte
 
@@ -13,7 +13,7 @@ repassés en revue.
 
 ## Options
 
-1. **Rien de plus** : la revue de PR suffit. Le code mort et les dette silencieuses s'accumulent
+1. **Rien de plus** : la revue de PR suffit. Le code mort et les dettes silencieuses s'accumulent
    sans jamais être recherchées.
 2. **Garde-fous CI bloquants seuls** (`clippy -D warnings`, `cargo audit`, `gitleaks` sur chaque PR).
    Bon pour les régressions courantes, mais ne relit jamais l'existant.
@@ -29,22 +29,23 @@ Option 3. Un nouveau workflow `audit.yml` exécute sur chaque push/PR vers `main
 - `gitleaks detect --redact --log-opts=--all` (historique complet, secrets redactés dans les logs) ;
 
 et se déclenche en plus le 1er janvier, avril, juillet et octobre pour la revue globale
-trimestrielle. Le checkout respecte le schçma sha256 du dépôt (`git init --object-format=sha256`
-puis `git fetch` du SHA, jamais `actions/checkout`). `docs/REVUE.md` porte la checklist de revue
-partagée. Les permissions du workflow sont limitées à `contents: read`.
+trimestrielle, ainsi qu'en manuel (`workflow_dispatch`). Le checkout respecte le schéma sha256 du
+dépôt (`git init --object-format=sha256` puis `git fetch` du SHA, jamais `actions/checkout`).
+`docs/REVUE.md` porte la checklist de revue partagée. Les permissions du workflow sont limitées
+à `contents: read`.
 
 ## Conséquences
 
-- Une PR qui introduit un avertissement clippy, une dépendance vulnérable ou un secret ꃩchoue
+- Une PR qui introduit un avertissement clippy, une dépendance vulnérable ou un secret échoue
   en CI avant revue humaine.
 - La revue globale trimestrielle porte sur tout le dépôt, en priorisant les fichiers récemment
   modifiés (`git log --name-only`).
-- Cût : quelques minutes de runner ubuntu par PR et par trimestre ; `cargo install cargo-audit`
+- Coût : quelques minutes de runner ubuntu par PR et par trimestre ; `cargo install cargo-audit`
   allonge le job (cache `rust-cache` conservé).
 - Risque : un gate trop strict bloque des PR saines — commencer avec clippy/audit/gitleaks et
   assouplir en revue si un faux positif se répète. `cargo deny` reste une piste à creuser.
-- Hors périmètre : la rotation de deux relecteurs (organisation d'équipe) et le renommage des
-  branches existantes.
+- Hors périmètre : la rotation de deux relecteurs (organisation d'équipe) et la signature des
+  installeurs.
 
 ## Références
 

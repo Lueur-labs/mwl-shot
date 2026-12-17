@@ -4,6 +4,49 @@ use crate::types::{
     CaptureOptions, CaptureResult, DisplayInfo, Rect, WindowInfo, CAPTURE_MIME_TYPE,
 };
 use std::path::Path;
+use std::process::{Command, Stdio};
+
+/// Programme externe utilisé pour pousser le PNG dans le presse-papiers
+/// selon la session (xclip sous X11, wl-copy sous Wayland).
+fn clipboard_program(session: Session) -> &'static str {
+    match session {
+        Session::X11 => "xclip",
+        Session::Wayland => "wl-copy",
+    }
+}
+
+fn copy_to_clipboard_cmd(session: Session, file_path: &str) -> CaptureResultT<()> {
+    let program = clipboard_program(session);
+    let (args, stdin_file): (Vec<&str>, Option<&str>) = match session {
+        Session::X11 => (
+            vec![
+                "-selection",
+                "clipboard",
+                "-t",
+                CAPTURE_MIME_TYPE,
+                "-i",
+                file_path,
+            ],
+            None,
+        ),
+        Session::Wayland => (vec!["-t", CAPTURE_MIME_TYPE], Some(file_path)),
+    };
+    let mut cmd = Command::new(program);
+    cmd.args(&args);
+    if let Some(path) = stdin_file {
+        cmd.stdin(Stdio::from(
+            std::fs::File::open(path).map_err(CaptureError::Io)?,
+        ));
+    }
+    let output = cmd.output().map_err(CaptureError::Io)?;
+    if !output.status.success() {
+        return Err(CaptureError::CommandFailed {
+            command: program.to_string(),
+            stderr: String::from_utf8_lossy(&output.stderr).trim().to_string(),
+        });
+    }
+    Ok(())
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Session {
@@ -905,6 +948,10 @@ impl CaptureProvider for LinuxCaptureProvider {
             )),
         }
     }
+
+    fn copy_to_clipboard(&self, file_path: &str) -> CaptureResultT<()> {
+        copy_to_clipboard_cmd(detect_session(), file_path)
+    }
 }
 
 #[cfg(test)]
@@ -917,6 +964,12 @@ mod tests {
         assert_eq!(session_from_env(Some("x11"), true), Session::X11);
         assert_eq!(session_from_env(None, true), Session::Wayland);
         assert_eq!(session_from_env(None, false), Session::X11);
+    }
+
+    #[test]
+    fn clipboard_program_depends_on_session() {
+        assert_eq!(clipboard_program(Session::X11), "xclip");
+        assert_eq!(clipboard_program(Session::Wayland), "wl-copy");
     }
 
     #[test]

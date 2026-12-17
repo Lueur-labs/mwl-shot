@@ -2,7 +2,43 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <title>mwl-shot</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Réglages — mwl-shot</title>
+    <link rel="stylesheet" href="style.css" />
   </head>
-  <body></body>
+  <body>
+    <main class="panel">
+      <h1>Réglages</h1>
+      <p class="hint">Tous les réglages de l'application, au même endroit.</p>
+      <form id="settings-form">
+        <section class="field">
+          <label for="output-dir">Dossier de sortie</label>
+          <input id="output-dir" name="output_dir" type="text" spellcheck="false" />
+          <p class="hint">Dossier dans lequel les captures sont enregistrées.</p>
+        </section>
+        <section class="field">
+          <label for="format">Format d'image</label>
+          <select id="format" name="format">
+            <option value="png">PNG — sans perte (seul format supporté)</option>
+          </select>
+        </section>
+        <section class="field">
+          <label for="shortcut">Raccourci clavier</label>
+          <input
+            id="shortcut"
+            name="shortcut"
+            type="text"
+            spellcheck="false"
+            placeholder="CmdOrCtrl+Shift+C"
+          />
+          <p class="hint">Appliqué à « Capturer l'écran » au prochain démarrage.</p>
+        </section>
+        <div class="actions">
+          <button type="submit">Enregistrer</button>
+          <span id="status" role="status"></span>
+        </div>
+      </form>
+    </main>
+    <script src="app.js"></script>
+  </body>
 </html>

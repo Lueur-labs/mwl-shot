@@ -95,10 +95,23 @@ des commits cohérents, sans `wip`, `fix typo` ni reformatage accidentel.
 | `capture-macos` | macos-15 | `cargo test`, build release, puis smoke test MCP (`initialize`, `tools/list`, `capture_screen`, `capture_region`) et archivage des PNG |
 
 `.github/workflows/audit.yml` s'exécute aussi sur chaque push et chaque PR vers `main` :
-`cargo clippy --all-targets -- -D warnings`, `cargo audit` (base RUSTSEC) et un scan de
-secrets `gitleaks` sur tout l'historique. Il se déclenche en plus le 1er janvier, avril,
-juillet et octobre, ainsi qu'en manuel, pour la revue globale trimestrielle du dépôt —
-checklist dans [docs/REVUE.md](docs/REVUE.md).
+`cargo clippy --all-targets -- -D warnings`, `cargo audit` (base RUSTSEC),
+`cargo deny check licenses` (config `deny.toml`), `cargo machete` (dépendances inutilisées)
+et un scan de secrets `gitleaks` sur tout l'historique. Il se déclenche en plus le
+1er janvier, avril, juillet et octobre, ainsi qu'en manuel, pour la revue globale
+trimestrielle du dépôt — checklist dans [docs/REVUE.md](docs/REVUE.md).
+
+## Revue de code
+
+Chaque PR est relue par **deux relecteurs** avant fusion, selon la checklist partagée
+[docs/REVUE.md](docs/REVUE.md) : diff + tests, contrat MCP, invariants (voir AGENTS.md),
+CI verte, aucun secret dans le diff.
+
+Une **revue globale trimestrielle** de l'entièreté du code suit la même checklist, en
+priorisant les changements récents (`git log --since="3 months ago"`) : code mort
+(`cargo machete`, `cargo +nightly udeps`, `#[allow(dead_code)]`), sécurité (`cargo audit`,
+licences via `cargo deny`, blocs `unsafe`, secrets, permissions des workflows CI). Le
+rapport est consigné dans `docs/audit-<AAAA-MM-JJ>.md`.
 
 Deux conséquences pratiques :
 

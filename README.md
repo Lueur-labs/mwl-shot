@@ -1,86 +1,67 @@
+<p align="center">
+  <img src="mockups/logo-cadre-noir.svg" alt="mwl-shot" width="110" />
+</p>
+
 # mwl-shot
 
+**Capture d'écran 100 % locale, pour les humains et pour les IA.**
+Une app de barre de menu (Tauri) + un serveur **MCP** (Model Context Protocol) en **Rust**,
+conçus pour rester minuscules et ne jamais rien envoyer sur le réseau.
+
 [![tests](https://github.com/Lueur-labs/mwl-shot/actions/workflows/tests.yml/badge.svg)](https://github.com/Lueur-labs/mwl-shot/actions/workflows/tests.yml)
+[![licence](https://img.shields.io/badge/licence-GPL--3.0-blue.svg)](LICENSE)
+[![Rust](https://img.shields.io/badge/langage-Rust-dea584.svg)](https://www.rust-lang.org/)
+[![plateformes](https://img.shields.io/badge/plateformes-macOS%20%7C%20Windows-8a8a8a.svg)](#roadmap-multi-plateforme)
 
-Application de capture d'écran **compatible MCP** (Model Context Protocol), écrite en **Rust**
-pour être la plus légère possible : un assistant IA (Claude Desktop, etc.) peut déclencher des
-captures et recevoir les images directement.
+<p align="center">
+  <img src="mockups/overlay-capture.png" alt="Overlay de capture de mwl-shot" width="640" />
+</p>
 
-## Aperçu
+## Pourquoi mwl-shot ?
 
-L'application vit dans la barre de menu (tray) et déclenche les captures via les outils MCP.
+| | mwl-shot | app Electron classique |
+| --- | --- | --- |
+| Serveur MCP (binaire release) | **≈ 0,4 Mo** (moins d'1 Mo) | n'existe pas |
+| App de bureau | **quelques Mo** (Tauri) | ~150–200 Mo |
+| Cloud / téléversement | **aucun** | souvent requis |
+| Format de sortie | **PNG sans perte**, sur votre machine | variable |
 
-(Les vraies captures du runner macOS CI restent téléchargeables en artifact `captures-macos-ci`.)
+Trois convictions :
 
-- **Plateforme v1 : macOS** (via `screencapture` / `osascript` / `system_profiler`, aucun code natif requis)
-- **Roadmap : Linux restant** (voir ci-dessous)
-- **Tailles** : serveur MCP ≈ 0,4 Mo (release) ; app Tauri ≈ quelques Mo (contre ~150-200 Mo en Electron)
+- **Léger.** Le serveur MCP est un binaire autonome en Rust, sans runtime embarqué :
+  ≈ 0,4 Mo en release. L'app Tauri pèse quelques Mo, contre ~150–200 Mo pour une app
+  Electron équivalente.
+- **Privé.** 100 % local : aucun service cloud, aucun compte, aucun téléversement.
+  Les captures restent sur votre machine (`~/Pictures/Captures-MCP/`), en PNG sans perte.
+  L'[audit de non-réversibilité du floutage](docs/audit-floutage-non-reversibilite.md)
+  consigne l'état du masquage et les règles à suivre si un floutage est ajouté un jour.
+- **Connecté aux IA.** Le serveur MCP expose 6 outils utilisables par Claude Desktop,
+  Hermès ou tout client MCP : l'IA déclenche la capture et reçoit l'image directement
+  en base64, sans passer par un service externe.
 
-## Architecture (workspace Rust)
-
-```
-crates/
-├── capture-core/    Bibliothèque : trait CaptureProvider + providers par OS + sortie fichiers
-│   ├── provider.rs      Contrat CaptureProvider (synchrone, Send + Sync)
-│   ├── macos.rs         Provider macOS (screencapture / osascript JXA / system_profiler)
-│   ├── platform.rs      Registre des plateformes (darwin supporté, win32/linux ensuite)
-│   ├── output.rs        Dossier de sortie + noms de fichiers horodatés
-│   └── types.rs         Rect, WindowInfo, DisplayInfo, CaptureResult…
-├── capture-mcp/     Binaire serveur MCP : JSON-RPC 2.0 over stdio, zéro runtime externe
-│   ├── server.rs        Boucle protocole (initialize, tools/list, tools/call, ping, erreurs JSON-RPC)
-│   └── tools.rs         Les 6 outils MCP + handlers
-└── capture-app/     Application de bureau Tauri (fenêtre + tray), partage capture-core
-    └── frontend/    UI minimale (vanilla JS, window.__TAURI__)
-```
-
-`default-members` = `capture-core` + `capture-mcp` : `cargo build` / `cargo test` à la racine
-ne compilent que le cœur et le serveur (l'app Tauri demande les libs système d'un bureau,
-présentes nativement sur macOS).
-
-## Prérequis
-
-- Rust (`rustup`, toolchain stable)
-- macOS (v1) pour les captures réelles — `screencapture` et `osascript` sont fournis par le système
-- Pour l'UI : Tauri CLI (`cargo install tauri-cli` ou `npm i -g @tauri-apps/cli`)
-
-## Build & tests
+## Utiliser avec une IA (MCP)
 
 ```bash
-cargo build --release     # cœur + serveur MCP
-cargo test                # 24 tests unitaires
+cargo build --release -p capture-mcp   # binaire autonome, zéro dépendance externe
 ```
 
-Les tests tournent **automatiquement** à chaque push/PR sur `main`
-(workflow `.github/workflows/tests.yml`, runner ubuntu : `cargo test` + build release du serveur MCP).
-
-Pour tester les **vraies captures sur macOS** (hors CI, sur un Mac) :
-
-```bash
-./scripts/test_capture_macos.sh
-```
-
-## Utiliser comme serveur MCP (IA)
-
-```bash
-cargo run --release -p capture-mcp    # serveur MCP en stdio
-```
-
-Configuration pour Claude Desktop (`~/Library/Application Support/Claude/claude_desktop_config.json`) :
+Configuration pour Claude Desktop
+(`~/Library/Application Support/Claude/claude_desktop_config.json`) :
 
 ```json
 {
   "mcpServers": {
     "capture": {
-      "command": "/CHEMIN/ABSOLU/capture-mcp/target/release/capture-mcp"
+      "command": "/CHEMIN/ABSOLU/mwl-shot/target/release/capture-mcp"
     }
   }
 }
 ```
 
-Le serveur MCP est un binaire autonome (aucune dépendance Node) : il parle JSON-RPC 2.0
-sur stdio, un message par ligne.
+Le serveur parle **JSON-RPC 2.0 sur stdio** (un message par ligne) : aucune dépendance
+Node, aucun port ouvert, aucun accès réseau.
 
-### Outils exposés
+### Les 6 outils exposés
 
 | Outil | Description |
 | --- | --- |
@@ -91,33 +72,76 @@ sur stdio, un message par ligne.
 | `list_windows` | Liste les fenêtres visibles avec leurs identifiants |
 | `list_displays` | Liste les écrans disponibles |
 
-Chaque capture renvoie l'image en contenu MCP (`image/png`, base64) **et** l'enregistre
-dans `~/Pictures/Captures-MCP/` (surchargeable via `outputDir` ou la variable
-d'environnement `CAPTURE_OUTPUT_DIR`).
+Chaque capture renvoie l'image en contenu MCP (`image/png`, **base64**) **et**
+l'enregistre en local dans `~/Pictures/Captures-MCP/` (surchargeable via `outputDir`
+ou la variable d'environnement `CAPTURE_OUTPUT_DIR`).
 
 ## Lancer l'application (UI Tauri)
 
 ```bash
 cargo tauri dev        # mode développement
-cargo tauri build      # app + dmg (macOS), voir ci-dessous pour les sorties
+cargo tauri build      # app + dmg (macOS)
 ```
 
-Le bundling est actif (`bundle.active`) et ciblé sur `app` + `dmg`, avec le jeu d'icônes
-`crates/capture-app/icons/` (dérivé de `mockups/logo-cadre-noir.svg`). Sorties attendues sur macOS :
+L'app vit dans la barre de menu (tray). « Capturer l'écran » prend directement une
+capture plein écran, sans overlay plein écran ; les captures par fenêtre ou par zone
+passent par les outils MCP (`capture_window`, `capture_region`).
+
+Le bundling est actif (`bundle.active`), ciblé sur `app` + `dmg`, avec le jeu d'icônes
+`crates/capture-app/icons/` (dérivé de `mockups/logo-cadre-noir.svg`). Sorties attendues
+sur macOS :
 
 ```
 target/release/bundle/macos/mwl-shot.app
 target/release/bundle/dmg/mwl-shot_0.1.0_<arch>.dmg
 ```
 
-Le `.dmg` n'est produit que sur macOS ; la CI le construit dans le job `bundle-macos` et le publie
-en artefact. Pour signer et notariser, renseigner `bundle.macOS.signingIdentity` et les variables
-`APPLE_CERTIFICATE`, `APPLE_SIGNING_IDENTITY`, puis `APPLE_ID` / `APPLE_PASSWORD` / `APPLE_TEAM_ID`
-(sans quoi l'app est signée ad-hoc et Gatekeeper la bloque sur une autre machine).
+Pour signer et notariser : renseigner `bundle.macOS.signingIdentity` et les variables
+`APPLE_CERTIFICATE`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID` / `APPLE_PASSWORD` /
+`APPLE_TEAM_ID` (sans quoi l'app est signée ad-hoc et Gatekeeper la bloque sur une autre
+machine).
 
-L'app démarre dans la barre de menu (tray). « Capturer l'écran » prend directement une
-capture plein écran, sans overlay plein écran ; les captures par fenêtre ou par zone
-passent par les outils MCP (`capture_window`, `capture_region`).
+## Build & tests
+
+```bash
+cargo build --release     # cœur + serveur MCP
+cargo test                # tests unitaires
+```
+
+`default-members` = `capture-core` + `capture-mcp` : à la racine, `cargo build` et
+`cargo test` ne compilent que le cœur et le serveur (l'app Tauri demande les libs système
+d'un bureau). Les tests tournent **automatiquement** à chaque push/PR sur `main`
+(workflow `.github/workflows/tests.yml` : `cargo fmt --check`, `cargo test`, build
+release du serveur MCP).
+
+Pour les **vraies captures sur macOS** (hors CI, sur un Mac) :
+
+```bash
+./scripts/test_capture_macos.sh
+```
+
+(Les vraies captures du runner macOS CI restent téléchargeables en artifact
+`captures-macos-ci`.)
+
+## Architecture (workspace Rust)
+
+```
+crates/
+├── capture-core/    Bibliothèque : trait CaptureProvider + providers par OS + sortie fichiers
+├── capture-mcp/     Binaire serveur MCP : JSON-RPC 2.0 over stdio, zéro runtime externe
+└── capture-app/     Application de bureau Tauri (fenêtre + tray), partage capture-core
+```
+
+- `crates/capture-core/src/provider.rs` : trait `CaptureProvider`, seule frontière avec l'OS.
+- `crates/capture-core/src/platform.rs` : `provider_for()`, unique point d'enregistrement des plateformes.
+- `crates/capture-mcp/src/server.rs` : boucle JSON-RPC 2.0 sur stdio.
+- `crates/capture-mcp/src/tools.rs` : les six outils et leurs handlers.
+
+## Prérequis
+
+- Rust (`rustup`, toolchain stable)
+- macOS (v1) pour les captures réelles — `screencapture` et `osascript` sont fournis par le système
+- Pour l'UI : Tauri CLI (`cargo install tauri-cli` ou `npm i -g @tauri-apps/cli`)
 
 ## Roadmap multi-plateforme
 
@@ -127,5 +151,10 @@ Le trait `CaptureProvider` isole toute la logique spécifique à l'OS :
 2. **Windows** ✅ — provider natif via `Windows.Graphics.Capture` (crate `windows`), enregistré dans `platform.rs` (`capture_interactive` non supporté : pas de sélecteur WGC natif)
 3. **Linux** 🔜 — `grim` (Wayland) / `xcap` (X11) / portail XDG
 
-Pour ajouter une plateforme : implémenter `CaptureProvider` et l'ajouter à `provider_for()`.
-Le contrat des outils MCP reste identique, les clients IA ne voient aucune différence.
+Pour ajouter une plateforme : implémenter `CaptureProvider` et l'ajouter à
+`provider_for()`. Le contrat des outils MCP reste identique, les clients IA ne voient
+aucune différence.
+
+## Licence
+
+[GPL-3.0](LICENSE) — logiciel libre, sources ouvertes, aucune télémétrie.

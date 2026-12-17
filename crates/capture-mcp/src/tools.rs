@@ -73,6 +73,17 @@ pub fn tool_defs() -> Vec<ToolDef> {
             description: "Liste les écrans disponibles avec leurs identifiants (pour capture_screen).",
             input_schema: json!({ "type": "object", "properties": {} }),
         },
+        ToolDef {
+            name: "last_capture",
+            description: "Renvoie la dernière capture enregistrée (chemin + image PNG), pour reprendre là où l'on s'est arrêté.",
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "outputDir": { "type": "string", "description": "Dossier de sortie (défaut : ~/Pictures/Captures-MCP)" }
+                },
+                "additionalProperties": false
+            }),
+        },
     ]
 }
 
@@ -170,6 +181,18 @@ pub fn call_tool(provider: &dyn CaptureProvider, name: &str, args: &Value) -> Va
             }
             Err(e) => error_result(&e.to_string()),
         },
+        "last_capture" => match capture_core::output::latest_capture(options.output_dir.as_deref())
+        {
+            Ok(Some(path)) => {
+                let mime = match path.extension().and_then(|e| e.to_str()) {
+                    Some("png") => "image/png",
+                    _ => "application/octet-stream",
+                };
+                image_result(&path.to_string_lossy(), mime, "Dernière capture")
+            }
+            Ok(None) => error_result("aucune capture trouvée dans le dossier de sortie"),
+            Err(e) => error_result(&e.to_string()),
+        },
         other => error_result(&format!("outil inconnu : {other}")),
     }
 }
@@ -243,7 +266,7 @@ mod tests {
     }
 
     #[test]
-    fn six_tools_are_defined() {
+    fn seven_tools_are_defined() {
         let names: Vec<&str> = tool_defs().iter().map(|t| t.name).collect();
         assert_eq!(
             names,
@@ -253,7 +276,8 @@ mod tests {
                 "capture_region",
                 "capture_interactive",
                 "list_windows",
-                "list_displays"
+                "list_displays",
+                "last_capture"
             ]
         );
     }
@@ -303,5 +327,48 @@ mod tests {
     fn unknown_tool_is_an_error() {
         let res = call_tool(&FakeProvider, "nope", &json!({}));
         assert_eq!(res["isError"], true);
+    }
+
+    #[test]
+    fn last_capture_returns_latest_image() {
+        let dir = std::env::temp_dir().join(format!("capture-mcp-latest-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("capture-ecran-20260105-090703.png");
+        std::fs::write(&file, PNG_1PX).unwrap();
+        let res = call_tool(
+            &FakeProvider,
+            "last_capture",
+            &json!({ "outputDir": dir.to_str().unwrap() }),
+        );
+        assert_ne!(res.get("isError"), Some(&json!(true)));
+        let content = res["content"].as_array().unwrap();
+        assert_eq!(content[0]["type"], "image");
+        assert_eq!(content[0]["mimeType"], "image/png");
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(content[0]["data"].as_str().unwrap())
+            .unwrap();
+        assert_eq!(bytes, PNG_1PX);
+        assert!(content[1]["text"]
+            .as_str()
+            .unwrap()
+            .contains("capture-ecran-"));
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn last_capture_without_any_capture_is_an_error() {
+        let dir = std::env::temp_dir().join(format!("capture-mcp-vide-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let res = call_tool(
+            &FakeProvider,
+            "last_capture",
+            &json!({ "outputDir": dir.to_str().unwrap() }),
+        );
+        assert_eq!(res["isError"], true);
+        assert!(res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("aucune capture"));
+        std::fs::remove_dir_all(&dir).ok();
     }
 }

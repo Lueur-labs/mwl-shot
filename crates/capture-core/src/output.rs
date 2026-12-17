@@ -100,6 +100,40 @@ pub fn build_capture_file_path(output_dir: Option<&str>, kind: &str) -> std::io:
     Ok(dir.join(file))
 }
 
+/// Chemin de la capture la plus récente du dossier de sortie (`capture-*.png`),
+/// la plus récente au sens du horodatage de modification, le nom servant de départage.
+/// `None` si le dossier n'existe pas ou ne contient aucune capture.
+pub fn latest_capture(output_dir: Option<&str>) -> std::io::Result<Option<PathBuf>> {
+    let dir = resolve_output_dir(output_dir);
+    let entries = match fs::read_dir(&dir) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e),
+    };
+    let mut best: Option<((SystemTime, String), PathBuf)> = None;
+    for entry in entries {
+        let entry = entry?;
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else { continue };
+        if !(name.starts_with("capture-") && name.ends_with(".png")) {
+            continue;
+        }
+        let modified = entry
+            .metadata()
+            .and_then(|m| m.modified())
+            .unwrap_or(UNIX_EPOCH);
+        let key = (modified, name.to_string());
+        if best.as_ref().map_or(true, |(k, _)| key > *k) {
+            best = Some((key, path));
+        }
+    }
+    Ok(best.map(|(_, path)| path))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -125,6 +159,37 @@ mod tests {
         assert!(path.to_str().unwrap().ends_with(".png"));
         assert!(tmp.exists());
         fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn latest_capture_returns_most_recent_png() {
+        let tmp = env::temp_dir().join(format!("capture-core-latest-{}", std::process::id()));
+        fs::create_dir_all(&tmp).unwrap();
+        let old = tmp.join("capture-ecran-20260101-000000.png");
+        let new = tmp.join("capture-zone-20260102-000000.png");
+        let other = tmp.join("autre-fichier.png");
+        fs::write(&old, b"old").unwrap();
+        fs::write(&new, b"new").unwrap();
+        fs::write(&other, b"other").unwrap();
+        // `new` est écrite après `old` (mtime >=) et son nom est supérieur :
+        // le résultat est déterministe sans toucher aux horodatages.
+        let found = latest_capture(Some(tmp.to_str().unwrap())).unwrap();
+        assert_eq!(found, Some(new.clone()));
+        fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn latest_capture_none_when_empty_or_missing() {
+        let tmp = env::temp_dir().join(format!("capture-core-latest-vide-{}", std::process::id()));
+        fs::create_dir_all(&tmp).unwrap();
+        assert_eq!(latest_capture(Some(tmp.to_str().unwrap())).unwrap(), None);
+        fs::remove_dir_all(&tmp).ok();
+        let missing =
+            env::temp_dir().join(format!("capture-core-inexistant-{}", std::process::id()));
+        assert_eq!(
+            latest_capture(Some(missing.to_str().unwrap())).unwrap(),
+            None
+        );
     }
 
     #[test]

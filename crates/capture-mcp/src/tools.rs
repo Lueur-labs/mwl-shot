@@ -240,6 +240,9 @@ mod tests {
                 },
             }])
         }
+        fn open_in_file_manager(&self, _path: &std::path::Path) -> Result<(), CaptureError> {
+            Err(CaptureError::Parse("non implémenté".into()))
+        }
     }
 
     #[test]

@@ -190,6 +190,11 @@ impl CaptureProvider for MacOsCaptureProvider {
             serde_json::from_str(&stdout).map_err(|e| CaptureError::Parse(e.to_string()))?;
         Ok(windows)
     }
+
+    fn open_in_file_manager(&self, path: &std::path::Path) -> CaptureResultT<()> {
+        run_command("open", &[path.to_string_lossy().to_string()])?;
+        Ok(())
+    }
 }
 
 #[cfg(test)]

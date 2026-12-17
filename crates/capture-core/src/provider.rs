@@ -44,4 +44,6 @@ pub trait CaptureProvider: Send + Sync {
     fn capture_interactive(&self, options: &CaptureOptions) -> CaptureResultT<CaptureResult>;
     fn list_displays(&self) -> CaptureResultT<Vec<DisplayInfo>>;
     fn list_windows(&self) -> CaptureResultT<Vec<WindowInfo>>;
+    /// Ouvre un chemin (fichier ou dossier) avec l'application par défaut du système.
+    fn open_in_file_manager(&self, path: &std::path::Path) -> CaptureResultT<()>;
 }

@@ -119,6 +119,13 @@ L'app démarre dans la barre de menu (tray). « Capturer l'écran » prend direc
 capture plein écran, sans overlay plein écran ; les captures par fenêtre ou par zone
 passent par les outils MCP (`capture_window`, `capture_region`).
 
+Au lancement, l'app interroge discrètement la dernière release GitHub
+(`api.github.com/repos/Lueur-labs/mwl-shot/releases/latest`, 5 s max) : si une version plus
+récente existe, une notification l'annonce et le menu du tray propose « Télécharger la vX.Y.Z »
+(lien vers la page de la release). Ce contrôle est désactivable via la case
+« Vérifier les mises à jour » du tray ; le réglage est persisté dans `settings.json`, dans le
+dossier de configuration de l'app.
+
 ## Roadmap multi-plateforme
 
 Le trait `CaptureProvider` isole toute la logique spécifique à l'OS :

@@ -1,8 +1,7 @@
+use crate::encode::finalize_capture;
 use crate::output::build_capture_file_path;
 use crate::provider::{CaptureError, CaptureProvider, CaptureResultT};
-use crate::types::{
-    CaptureOptions, CaptureResult, DisplayInfo, Rect, WindowInfo, CAPTURE_MIME_TYPE,
-};
+use crate::types::{CaptureOptions, CaptureResult, DisplayInfo, OutputFormat, Rect, WindowInfo};
 use std::process::Command;
 
 pub fn args_for_full_screen(file: &str, display_id: Option<u32>) -> Vec<String> {
@@ -85,13 +84,13 @@ impl CaptureProvider for MacOsCaptureProvider {
     }
 
     fn capture_full_screen(&self, options: &CaptureOptions) -> CaptureResultT<CaptureResult> {
-        let file = build_capture_file_path(options.output_dir.as_deref(), "ecran")?;
+        // screencapture écrit toujours un PNG (sans perte) ; le JPEG demandé en
+        // option est produit par transcodage (voir `encode::finalize_capture`).
+        let file =
+            build_capture_file_path(options.output_dir.as_deref(), "ecran", OutputFormat::Png)?;
         let args = args_for_full_screen(file.to_str().unwrap_or_default(), options.display_id);
         run_command("screencapture", &args)?;
-        Ok(CaptureResult {
-            file_path: file.to_string_lossy().to_string(),
-            mime_type: CAPTURE_MIME_TYPE.to_string(),
-        })
+        finalize_capture(file, options.format, options.quality)
     }
 
     fn capture_window(
@@ -99,13 +98,11 @@ impl CaptureProvider for MacOsCaptureProvider {
         window_id: u64,
         options: &CaptureOptions,
     ) -> CaptureResultT<CaptureResult> {
-        let file = build_capture_file_path(options.output_dir.as_deref(), "fenetre")?;
+        let file =
+            build_capture_file_path(options.output_dir.as_deref(), "fenetre", OutputFormat::Png)?;
         let args = args_for_window(window_id, file.to_str().unwrap_or_default());
         run_command("screencapture", &args)?;
-        Ok(CaptureResult {
-            file_path: file.to_string_lossy().to_string(),
-            mime_type: CAPTURE_MIME_TYPE.to_string(),
-        })
+        finalize_capture(file, options.format, options.quality)
     }
 
     fn capture_region(
@@ -113,23 +110,22 @@ impl CaptureProvider for MacOsCaptureProvider {
         rect: Rect,
         options: &CaptureOptions,
     ) -> CaptureResultT<CaptureResult> {
-        let file = build_capture_file_path(options.output_dir.as_deref(), "zone")?;
+        let file =
+            build_capture_file_path(options.output_dir.as_deref(), "zone", OutputFormat::Png)?;
         let args = args_for_region(rect, file.to_str().unwrap_or_default());
         run_command("screencapture", &args)?;
-        Ok(CaptureResult {
-            file_path: file.to_string_lossy().to_string(),
-            mime_type: CAPTURE_MIME_TYPE.to_string(),
-        })
+        finalize_capture(file, options.format, options.quality)
     }
 
     fn capture_interactive(&self, options: &CaptureOptions) -> CaptureResultT<CaptureResult> {
-        let file = build_capture_file_path(options.output_dir.as_deref(), "selection")?;
+        let file = build_capture_file_path(
+            options.output_dir.as_deref(),
+            "selection",
+            OutputFormat::Png,
+        )?;
         let args = args_for_interactive(file.to_str().unwrap_or_default());
         run_command("screencapture", &args)?;
-        Ok(CaptureResult {
-            file_path: file.to_string_lossy().to_string(),
-            mime_type: CAPTURE_MIME_TYPE.to_string(),
-        })
+        finalize_capture(file, options.format, options.quality)
     }
 
     fn list_displays(&self) -> CaptureResultT<Vec<DisplayInfo>> {

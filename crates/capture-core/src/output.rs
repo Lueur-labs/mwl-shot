@@ -1,3 +1,4 @@
+use crate::types::OutputFormat;
 use std::env;
 use std::fs;
 use std::path::PathBuf;
@@ -90,12 +91,17 @@ pub fn sanitize_kind(kind: &str) -> String {
     out.trim_matches('-').to_string()
 }
 
-pub fn build_capture_file_path(output_dir: Option<&str>, kind: &str) -> std::io::Result<PathBuf> {
+pub fn build_capture_file_path(
+    output_dir: Option<&str>,
+    kind: &str,
+    format: OutputFormat,
+) -> std::io::Result<PathBuf> {
     let dir = ensure_output_dir(output_dir)?;
     let file = format!(
-        "capture-{}-{}.png",
+        "capture-{}-{}.{}",
         sanitize_kind(kind),
-        timestamp(SystemTime::now())
+        timestamp(SystemTime::now()),
+        format.extension()
     );
     Ok(dir.join(file))
 }
@@ -120,10 +126,20 @@ mod tests {
     #[test]
     fn build_path_lands_in_output_dir() {
         let tmp = env::temp_dir().join(format!("capture-core-test-{}", std::process::id()));
-        let path = build_capture_file_path(Some(tmp.to_str().unwrap()), "écran").unwrap();
+        let path = build_capture_file_path(Some(tmp.to_str().unwrap()), "écran", OutputFormat::Png)
+            .unwrap();
         assert!(path.to_str().unwrap().contains("capture-ecran-"));
         assert!(path.to_str().unwrap().ends_with(".png"));
         assert!(tmp.exists());
+        fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn build_path_uses_format_extension() {
+        let tmp = env::temp_dir().join(format!("capture-core-test-jpg-{}", std::process::id()));
+        let path = build_capture_file_path(Some(tmp.to_str().unwrap()), "zone", OutputFormat::Jpeg)
+            .unwrap();
+        assert!(path.to_str().unwrap().ends_with(".jpg"));
         fs::remove_dir_all(&tmp).ok();
     }
 

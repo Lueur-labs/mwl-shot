@@ -1,8 +1,7 @@
+use crate::encode::finalize_capture;
 use crate::output::build_capture_file_path;
 use crate::provider::{CaptureError, CaptureProvider, CaptureResultT};
-use crate::types::{
-    CaptureOptions, CaptureResult, DisplayInfo, Rect, WindowInfo, CAPTURE_MIME_TYPE,
-};
+use crate::types::{CaptureOptions, CaptureResult, DisplayInfo, OutputFormat, Rect, WindowInfo};
 use std::path::Path;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -79,12 +78,17 @@ fn write_png_rgba(file: &Path, width: u32, height: u32, rgba: &[u8]) -> CaptureR
     Ok(())
 }
 
-fn finish(file: &Path, width: u32, height: u32, rgba: &[u8]) -> CaptureResultT<CaptureResult> {
+fn finish(
+    file: &Path,
+    width: u32,
+    height: u32,
+    rgba: &[u8],
+    options: &CaptureOptions,
+) -> CaptureResultT<CaptureResult> {
+    // Le PNG (sans perte) est toujours écrit d'abord ; le JPEG demandé en option
+    // est produit par transcodage (voir `encode::finalize_capture`).
     write_png_rgba(file, width, height, rgba)?;
-    Ok(CaptureResult {
-        file_path: file.to_string_lossy().to_string(),
-        mime_type: CAPTURE_MIME_TYPE.to_string(),
-    })
+    finalize_capture(file.to_path_buf(), options.format, options.quality)
 }
 
 fn clamp_to_i16(v: i64) -> i16 {
@@ -229,16 +233,18 @@ mod x11_impl {
     }
 
     pub fn capture_full_screen(options: &CaptureOptions) -> CaptureResultT<CaptureResult> {
-        let file = build_capture_file_path(options.output_dir.as_deref(), "ecran")?;
+        let file =
+            build_capture_file_path(options.output_dir.as_deref(), "ecran", OutputFormat::Png)?;
         let sess = connect()?;
         let mon = pick_monitor(&sess.monitors, options.display_id)?;
         let (data, w, h, bpp) = grab(&sess, mon.x, mon.y, mon.width, mon.height)?;
         let rgba = bgra_to_rgba(&data, bpp);
-        finish(&file, w, h, &rgba)
+        finish(&file, w, h, &rgba, options)
     }
 
     pub fn capture_region(rect: Rect, options: &CaptureOptions) -> CaptureResultT<CaptureResult> {
-        let file = build_capture_file_path(options.output_dir.as_deref(), "zone")?;
+        let file =
+            build_capture_file_path(options.output_dir.as_deref(), "zone", OutputFormat::Png)?;
         let sess = connect()?;
         let mon = sess
             .monitors
@@ -255,14 +261,15 @@ mod x11_impl {
         let _ = mon;
         let (data, w, h, bpp) = grab(&sess, rect.x, rect.y, rect.width, rect.height)?;
         let rgba = bgra_to_rgba(&data, bpp);
-        finish(&file, w, h, &rgba)
+        finish(&file, w, h, &rgba, options)
     }
 
     pub fn capture_window(
         window_id: u64,
         options: &CaptureOptions,
     ) -> CaptureResultT<CaptureResult> {
-        let file = build_capture_file_path(options.output_dir.as_deref(), "fenetre")?;
+        let file =
+            build_capture_file_path(options.output_dir.as_deref(), "fenetre", OutputFormat::Png)?;
         let sess = connect()?;
         let win = window_id as u32;
         let geo = sess
@@ -285,7 +292,7 @@ mod x11_impl {
             geo.height as u32,
         )?;
         let rgba = bgra_to_rgba(&data, bpp);
-        finish(&file, w, h, &rgba)
+        finish(&file, w, h, &rgba, options)
     }
 
     pub fn list_displays() -> CaptureResultT<Vec<DisplayInfo>> {
@@ -782,7 +789,8 @@ mod wayland_impl {
     }
 
     pub fn capture_full_screen(options: &CaptureOptions) -> CaptureResultT<CaptureResult> {
-        let file = build_capture_file_path(options.output_dir.as_deref(), "ecran")?;
+        let file =
+            build_capture_file_path(options.output_dir.as_deref(), "ecran", OutputFormat::Png)?;
         let mut sess = connect()?;
         let idx = {
             let pos = pick_output(&sess.state.outputs, options.display_id, None)?;
@@ -795,11 +803,12 @@ mod wayland_impl {
         let info = sess.state.outputs[idx].clone();
         let (data, w, h, stride) = capture_output(&mut sess, &info)?;
         let rgba = bgra_to_rgba_stride(&data, stride, w, h, 4);
-        finish(&file, w, h, &rgba)
+        finish(&file, w, h, &rgba, options)
     }
 
     pub fn capture_region(rect: Rect, options: &CaptureOptions) -> CaptureResultT<CaptureResult> {
-        let file = build_capture_file_path(options.output_dir.as_deref(), "zone")?;
+        let file =
+            build_capture_file_path(options.output_dir.as_deref(), "zone", OutputFormat::Png)?;
         let mut sess = connect()?;
         let (data, w, h, stride, ox, oy) = {
             let pos = pick_output(&sess.state.outputs, None, Some((rect.x, rect.y)))?;
@@ -821,7 +830,7 @@ mod wayland_impl {
             height: rect.height,
         };
         match crop_rgba(&rgba, w as usize * 4, local, w, h) {
-            Some((px, cw, ch)) => finish(&file, cw, ch, &px),
+            Some((px, cw, ch)) => finish(&file, cw, ch, &px, options),
             None => Err(CaptureError::Parse(
                 "région de capture hors de l'image".to_string(),
             )),

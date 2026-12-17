@@ -16,6 +16,12 @@ L'application vit dans la barre de menu (tray) et déclenche les captures via le
 - **Roadmap : Linux restant** (voir ci-dessous)
 - **Tailles** : serveur MCP ≈ 0,4 Mo (release) ; app Tauri ≈ quelques Mo (contre ~150-200 Mo en Electron)
 
+Au lancement, l'application vérifie discrètement la dernière release publiée sur GitHub
+(workflow `release.yml`) et ajoute une entrée « Télécharger la vX.Y.Z disponible » dans le
+menu du tray si une version plus récente existe ; un clic ouvre le lien de téléchargement dans
+le navigateur. Ce contrôle est désactivable via l'option « Vérifier les mises à jour au
+lancement » du même menu, persistée dans `settings.json` (dossier de config de l'app).
+
 ## Architecture (workspace Rust)
 
 ```

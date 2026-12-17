@@ -129,3 +129,12 @@ Le trait `CaptureProvider` isole toute la logique spécifique à l'OS :
 
 Pour ajouter une plateforme : implémenter `CaptureProvider` et l'ajouter à `provider_for()`.
 Le contrat des outils MCP reste identique, les clients IA ne voient aucune différence.
+
+## Soutenir le projet
+
+mwl-shot est un projet indépendant, maintenu sur du temps libre. Pour financer la maintenance
+et la roadmap (Linux, etc.) :
+
+- [GitHub Sponsors](https://github.com/sponsors/Lueur-labs) : don ponctuel ou mensuel (le bouton
+  « Sponsor » s'affiche aussi en haut du dépôt grâce à `.github/FUNDING.yml`) ;
+- [Patreon](https://www.patreon.com/lueur-labs) : lien déclaré dans le même fichier.

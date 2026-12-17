@@ -91,9 +91,10 @@ sur stdio, un message par ligne.
 | `list_windows` | Liste les fenêtres visibles avec leurs identifiants |
 | `list_displays` | Liste les écrans disponibles |
 
-Chaque capture renvoie l'image en contenu MCP (`image/png`, base64) **et** l'enregistre
+Chaque capture renvoie l'image en contenu MCP (`image/png`, base64), l'enregistre
 dans `~/Pictures/Captures-MCP/` (surchargeable via `outputDir` ou la variable
-d'environnement `CAPTURE_OUTPUT_DIR`).
+d'environnement `CAPTURE_OUTPUT_DIR`) **et** la copie dans le presse-papiers
+(sur macOS), pour la coller directement ailleurs avec ⌘V.
 
 ## Lancer l'application (UI Tauri)
 

@@ -35,6 +35,9 @@ pub struct CaptureOptions {
 pub struct CaptureResult {
     pub file_path: String,
     pub mime_type: String,
+    /// Vrai si l'image a également été copiée dans le presse-papiers
+    /// (coller directement dans une conversation, par exemple).
+    pub in_clipboard: bool,
 }
 
 /// Type MIME unique produit par tous les providers de capture.

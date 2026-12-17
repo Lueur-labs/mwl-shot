@@ -302,6 +302,7 @@ impl WindowsCaptureProvider {
             Ok(CaptureResult {
                 file_path: file.to_string_lossy().to_string(),
                 mime_type: CAPTURE_MIME_TYPE.to_string(),
+                in_clipboard: false,
             })
         })();
         com_uninit();

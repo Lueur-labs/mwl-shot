@@ -84,6 +84,7 @@ fn finish(file: &Path, width: u32, height: u32, rgba: &[u8]) -> CaptureResultT<C
     Ok(CaptureResult {
         file_path: file.to_string_lossy().to_string(),
         mime_type: CAPTURE_MIME_TYPE.to_string(),
+        in_clipboard: false,
     })
 }
 

@@ -1,5 +1,5 @@
 use base64::Engine;
-use capture_core::{CaptureOptions, CaptureProvider, Rect};
+use capture_core::{CaptureOptions, CaptureProvider, CaptureResult, Rect};
 use serde_json::{json, Value};
 use std::fs;
 
@@ -80,14 +80,21 @@ fn error_result(message: &str) -> Value {
     json!({ "content": [{ "type": "text", "text": format!("Erreur : {message}") }], "isError": true })
 }
 
-fn image_result(file_path: &str, mime_type: &str, label: &str) -> Value {
+fn image_result(result: &CaptureResult, label: &str) -> Value {
+    let file_path = &result.file_path;
     match fs::read(file_path) {
-        Ok(bytes) => json!({
-            "content": [
-                { "type": "image", "data": base64::engine::general_purpose::STANDARD.encode(bytes), "mimeType": mime_type },
-                { "type": "text", "text": format!("{label} : {file_path}") }
-            ]
-        }),
+        Ok(bytes) => {
+            let mut content = vec![
+                json!({ "type": "image", "data": base64::engine::general_purpose::STANDARD.encode(bytes), "mimeType": result.mime_type }),
+                json!({ "type": "text", "text": format!("{label} : {file_path}") }),
+            ];
+            if result.in_clipboard {
+                content.push(
+                    json!({ "type": "text", "text": "Image également copiée dans le presse-papiers (coller avec ⌘V)." }),
+                );
+            }
+            json!({ "content": content })
+        }
         Err(e) => error_result(&format!("lecture de {file_path} impossible : {e}")),
     }
 }
@@ -120,12 +127,12 @@ pub fn call_tool(provider: &dyn CaptureProvider, name: &str, args: &Value) -> Va
 
     match name {
         "capture_screen" => match provider.capture_full_screen(&options) {
-            Ok(r) => image_result(&r.file_path, &r.mime_type, "Capture d'écran enregistrée"),
+            Ok(r) => image_result(&r, "Capture d'écran enregistrée"),
             Err(e) => error_result(&e.to_string()),
         },
         "capture_window" => match get_u64(args, "windowId") {
             Some(id) => match provider.capture_window(id, &options) {
-                Ok(r) => image_result(&r.file_path, &r.mime_type, "Capture de fenêtre enregistrée"),
+                Ok(r) => image_result(&r, "Capture de fenêtre enregistrée"),
                 Err(e) => error_result(&e.to_string()),
             },
             None => error_result("argument requis manquant : windowId"),
@@ -146,16 +153,12 @@ pub fn call_tool(provider: &dyn CaptureProvider, name: &str, args: &Value) -> Va
                 _ => return error_result("arguments requis invalides : x, y, width, height"),
             };
             match provider.capture_region(rect, &options) {
-                Ok(r) => image_result(&r.file_path, &r.mime_type, "Capture de zone enregistrée"),
+                Ok(r) => image_result(&r, "Capture de zone enregistrée"),
                 Err(e) => error_result(&e.to_string()),
             }
         }
         "capture_interactive" => match provider.capture_interactive(&options) {
-            Ok(r) => image_result(
-                &r.file_path,
-                &r.mime_type,
-                "Capture interactive enregistrée",
-            ),
+            Ok(r) => image_result(&r, "Capture interactive enregistrée"),
             Err(e) => error_result(&e.to_string()),
         },
         "list_windows" => match provider.list_windows() {
@@ -199,6 +202,7 @@ mod tests {
             Ok(CaptureResult {
                 file_path: path.to_string_lossy().to_string(),
                 mime_type: "image/png".into(),
+                in_clipboard: true,
             })
         }
         fn capture_window(
@@ -269,6 +273,9 @@ mod tests {
             .decode(content[0]["data"].as_str().unwrap())
             .unwrap();
         assert_eq!(bytes, PNG_1PX);
+        // Le provider fictif signale la copie dans le presse-papiers.
+        let texts: Vec<&str> = content.iter().filter_map(|c| c["text"].as_str()).collect();
+        assert!(texts.iter().any(|t| t.contains("presse-papiers")));
     }
 
     #[test]

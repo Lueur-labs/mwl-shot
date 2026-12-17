@@ -44,4 +44,12 @@ pub trait CaptureProvider: Send + Sync {
     fn capture_interactive(&self, options: &CaptureOptions) -> CaptureResultT<CaptureResult>;
     fn list_displays(&self) -> CaptureResultT<Vec<DisplayInfo>>;
     fn list_windows(&self) -> CaptureResultT<Vec<WindowInfo>>;
+    /// Copie le fichier PNG de la capture dans le presse-papiers.
+    ///
+    /// Implémentation par défaut : no-op (plateformes sans support clipboard).
+    /// Un échec ici ne doit pas faire échouer la capture elle-même.
+    fn copy_to_clipboard(&self, file_path: &str) -> CaptureResultT<()> {
+        let _ = file_path;
+        Ok(())
+    }
 }

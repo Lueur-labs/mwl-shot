@@ -31,6 +31,19 @@ pub fn args_for_interactive(file: &str) -> Vec<String> {
     vec!["-x".to_string(), "-i".to_string(), file.to_string()]
 }
 
+/// AppleScript qui place le contenu d'un fichier PNG dans le presse-papiers.
+/// Le chemin est passé via `argv` pour éviter toute injection dans le script.
+const CLIPBOARD_APPLESCRIPT: &str = "on run argv\n\tset the clipboard to (read (POSIX file (item 1 of argv)) as «class PNGf»)\nend run";
+
+pub fn args_for_clipboard(file: &str) -> Vec<String> {
+    vec![
+        "-e".to_string(),
+        CLIPBOARD_APPLESCRIPT.to_string(),
+        "--".to_string(),
+        file.to_string(),
+    ]
+}
+
 const LIST_WINDOWS_JXA: &str = r#"
 function run() {
   ObjC.import('CoreGraphics');
@@ -79,6 +92,20 @@ fn run_command(command: &str, args: &[String]) -> CaptureResultT<String> {
 
 pub struct MacOsCaptureProvider;
 
+impl MacOsCaptureProvider {
+    /// Construit le résultat final : tente en plus de copier le PNG dans le
+    /// presse-papiers. Un échec de copie ne fait pas échouer la capture.
+    fn finish_capture(&self, file: std::path::PathBuf) -> CaptureResult {
+        let path = file.to_string_lossy().to_string();
+        let in_clipboard = self.copy_to_clipboard(&path).is_ok();
+        CaptureResult {
+            file_path: path,
+            mime_type: CAPTURE_MIME_TYPE.to_string(),
+            in_clipboard,
+        }
+    }
+}
+
 impl CaptureProvider for MacOsCaptureProvider {
     fn platform(&self) -> &'static str {
         "macos"
@@ -88,10 +115,7 @@ impl CaptureProvider for MacOsCaptureProvider {
         let file = build_capture_file_path(options.output_dir.as_deref(), "ecran")?;
         let args = args_for_full_screen(file.to_str().unwrap_or_default(), options.display_id);
         run_command("screencapture", &args)?;
-        Ok(CaptureResult {
-            file_path: file.to_string_lossy().to_string(),
-            mime_type: CAPTURE_MIME_TYPE.to_string(),
-        })
+        Ok(self.finish_capture(file))
     }
 
     fn capture_window(
@@ -102,10 +126,7 @@ impl CaptureProvider for MacOsCaptureProvider {
         let file = build_capture_file_path(options.output_dir.as_deref(), "fenetre")?;
         let args = args_for_window(window_id, file.to_str().unwrap_or_default());
         run_command("screencapture", &args)?;
-        Ok(CaptureResult {
-            file_path: file.to_string_lossy().to_string(),
-            mime_type: CAPTURE_MIME_TYPE.to_string(),
-        })
+        Ok(self.finish_capture(file))
     }
 
     fn capture_region(
@@ -116,20 +137,19 @@ impl CaptureProvider for MacOsCaptureProvider {
         let file = build_capture_file_path(options.output_dir.as_deref(), "zone")?;
         let args = args_for_region(rect, file.to_str().unwrap_or_default());
         run_command("screencapture", &args)?;
-        Ok(CaptureResult {
-            file_path: file.to_string_lossy().to_string(),
-            mime_type: CAPTURE_MIME_TYPE.to_string(),
-        })
+        Ok(self.finish_capture(file))
     }
 
     fn capture_interactive(&self, options: &CaptureOptions) -> CaptureResultT<CaptureResult> {
         let file = build_capture_file_path(options.output_dir.as_deref(), "selection")?;
         let args = args_for_interactive(file.to_str().unwrap_or_default());
         run_command("screencapture", &args)?;
-        Ok(CaptureResult {
-            file_path: file.to_string_lossy().to_string(),
-            mime_type: CAPTURE_MIME_TYPE.to_string(),
-        })
+        Ok(self.finish_capture(file))
+    }
+
+    fn copy_to_clipboard(&self, file_path: &str) -> CaptureResultT<()> {
+        run_command("osascript", &args_for_clipboard(file_path))?;
+        Ok(())
     }
 
     fn list_displays(&self) -> CaptureResultT<Vec<DisplayInfo>> {
@@ -240,5 +260,14 @@ mod tests {
             args_for_interactive("/tmp/i.png"),
             vec!["-x", "-i", "/tmp/i.png"]
         );
+    }
+
+    #[test]
+    fn clipboard_passes_file_via_argv() {
+        let args = args_for_clipboard("/tmp/c.png");
+        assert_eq!(args[0], "-e");
+        assert!(args[1].contains("set the clipboard to"));
+        assert_eq!(args[2], "--");
+        assert_eq!(args[3], "/tmp/c.png");
     }
 }

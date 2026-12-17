@@ -2,7 +2,7 @@
 
 use base64::Engine;
 use capture_core::{provider_for, CaptureOptions, CaptureProvider, DisplayInfo, Rect, WindowInfo};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, State};
@@ -75,15 +75,54 @@ fn list_displays(state: State<'_, AppState>) -> Result<Vec<DisplayInfo>, String>
     state.provider.list_displays().map_err(|e| e.to_string())
 }
 
+/// Chaînes de l'interface, embarquées depuis `frontend/i18n/<locale>.json`.
+#[derive(Deserialize)]
+struct Strings {
+    #[serde(rename = "tray.capture")]
+    tray_capture: String,
+    #[serde(rename = "tray.quit")]
+    tray_quit: String,
+    #[serde(rename = "capture.error")]
+    capture_error: String,
+}
+
+/// Détecte la locale de l'interface : `MWL_SHOT_LANG` en priorité, puis les variables
+/// d'environnement usuelles (`LC_ALL`, `LC_MESSAGES`, `LANG`). Français par défaut.
+fn detect_locale() -> &'static str {
+    for var in ["MWL_SHOT_LANG", "LC_ALL", "LC_MESSAGES", "LANG"] {
+        if let Ok(value) = std::env::var(var) {
+            let value = value.to_lowercase();
+            if value.starts_with("en") {
+                return "en";
+            }
+            if value.starts_with("fr") {
+                return "fr";
+            }
+        }
+    }
+    "fr"
+}
+
+/// Charge les chaînes de l'interface pour la locale détectée (français par défaut).
+fn load_strings() -> Strings {
+    let json = match detect_locale() {
+        "en" => include_str!("../frontend/i18n/en.json"),
+        _ => include_str!("../frontend/i18n/fr.json"),
+    };
+    serde_json::from_str(json).expect("fichier i18n embarqué invalide")
+}
+
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
-    let capture_item = MenuItem::with_id(app, "capture", "Capturer l'écran", true, None::<&str>)?;
-    let quit_item = MenuItem::with_id(app, "quit", "Quitter", true, None::<&str>)?;
+    let strings = load_strings();
+    let capture_item =
+        MenuItem::with_id(app, "capture", &strings.tray_capture, true, None::<&str>)?;
+    let quit_item = MenuItem::with_id(app, "quit", &strings.tray_quit, true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&capture_item, &quit_item])?;
     TrayIconBuilder::new()
         .icon_templated(tauri::include_image!("icons/tray-template.png"))
         .tooltip("mwl-shot")
         .menu(&menu)
-        .on_menu_event(|app, event| match event.id().as_ref() {
+        .on_menu_event(move |app, event| match event.id().as_ref() {
             "capture" => {
                 if let Some(state) = app.try_state::<AppState>() {
                     match state.provider.capture_full_screen(&CaptureOptions::default()) {
@@ -91,9 +130,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
                             eprintln!("capture enregistrée : {}", result.file_path);
                         }
                         Err(e) => {
-                            let msg = format!(
-                                "Échec de la capture : {e}\n\nSur macOS, vérifiez que mwl-shot a l'autorisation « Enregistrement d'écran » (Réglages Système → Confidentialité et sécurité)."
-                            );
+                            let msg = strings.capture_error.replace("{error}", &e.to_string());
                             eprintln!("{msg}");
                             app.dialog().message(msg);
                         }

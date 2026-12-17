@@ -1,0 +1,6 @@
+{
+  "app.lang": "en",
+  "tray.capture": "Capture screen",
+  "tray.quit": "Quit",
+  "capture.error": "Capture failed: {error}\n\nOn macOS, make sure mwl-shot has the \"Screen Recording\" permission (System Settings → Privacy & Security)."
+}

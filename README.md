@@ -119,6 +119,13 @@ L'app démarre dans la barre de menu (tray). « Capturer l'écran » prend direc
 capture plein écran, sans overlay plein écran ; les captures par fenêtre ou par zone
 passent par les outils MCP (`capture_window`, `capture_region`).
 
+L'entrée de menu **Réglages…** ouvre un panneau unique et plat (sans sous-menus) qui
+regroupe tous les réglages de l'application : dossier de sortie, format d'image (PNG sans
+perte, seul format supporté) et raccourci clavier de la capture. Les réglages sont
+enregistrés dans `~/.config/mwl-shot/settings.json` (surchargeable via la variable
+d'environnement `MWL_SHOT_SETTINGS`) et le dossier de sortie s'applique aux captures
+lancées depuis le tray.
+
 ## Roadmap multi-plateforme
 
 Le trait `CaptureProvider` isole toute la logique spécifique à l'OS :

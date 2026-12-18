@@ -987,6 +987,20 @@ impl CaptureProvider for LinuxCaptureProvider {
         }
     }
 
+    fn open_in_file_manager(&self, path: &Path) -> CaptureResultT<()> {
+        let output = std::process::Command::new("xdg-open")
+            .arg(path)
+            .output()
+            .map_err(CaptureError::Io)?;
+        if !output.status.success() {
+            return Err(CaptureError::CommandFailed {
+                command: "xdg-open".to_string(),
+                stderr: String::from_utf8_lossy(&output.stderr).trim().to_string(),
+            });
+        }
+        Ok(())
+    }
+
     fn copy_to_clipboard(&self, file_path: &str) -> CaptureResultT<()> {
         copy_to_clipboard_cmd(detect_session(), file_path)
     }

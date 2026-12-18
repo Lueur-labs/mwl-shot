@@ -13,7 +13,8 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
-use tauri::menu::{CheckItem, Menu, MenuItem, PredefinedMenuItem};
+use tauri::image::Image;
+use tauri::menu::{CheckItem, IconMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::DialogExt;
@@ -25,6 +26,12 @@ use updates::{fetch_latest_release, is_newer, ReleaseInfo, Settings};
 
 /// Raccourci global de capture : ⌘⇧4 sur macOS, Ctrl+⇧+4 sur Windows et Linux.
 const RACCOURCI_CAPTURE: &str = "CommandOrControl+Shift+4";
+
+/// Identifiant du tray et préfixe des entrées « captures récentes » de son menu.
+const TRAY_ID: &str = "main";
+const RECENT_ID_PREFIX: &str = "recent:";
+const RECENT_CAPTURES_LIMIT: usize = 5;
+const THUMBNAIL_SIZE: u32 = 64;
 
 /// i18n léger : fichiers de chaînes embarqués, français par défaut.
 /// La locale est détectée via les variables d'environnement usuelles
@@ -263,6 +270,7 @@ fn declencher_capture(app: &AppHandle) {
         match state.provider.capture_full_screen(&options) {
             Ok(result) => {
                 eprintln!("capture enregistrée : {}", result.file_path);
+                refresh_tray_menu(app, &i18n::I18n::load());
             }
             Err(e) => {
                 let msg = format!(
@@ -271,6 +279,61 @@ fn declencher_capture(app: &AppHandle) {
                 eprintln!("{msg}");
                 app.dialog().message(msg);
             }
+        }
+    }
+}
+
+/// Retourne les `limit` dernières captures du dossier de sortie, de la plus récente
+/// à la plus ancienne.
+fn recent_captures(limit: usize) -> Vec<std::path::PathBuf> {
+    let dir = capture_core::output::resolve_output_dir(None);
+    let mut entries: Vec<(std::time::SystemTime, std::path::PathBuf)> =
+        match std::fs::read_dir(&dir) {
+            Ok(read_dir) => read_dir
+                .filter_map(|entry| entry.ok())
+                .filter(|entry| {
+                    let name = entry.file_name();
+                    let name = name.to_string_lossy();
+                    name.starts_with("capture-") && name.ends_with(".png")
+                })
+                .filter_map(|entry| {
+                    let modified = entry.metadata().ok()?.modified().ok()?;
+                    Some((modified, entry.path()))
+                })
+                .collect(),
+            Err(_) => Vec::new(),
+        };
+    entries.sort_by(|a, b| b.0.cmp(&a.0));
+    entries.truncate(limit);
+    entries.into_iter().map(|(_, path)| path).collect()
+}
+
+/// Décode la capture et en fait une miniature RGBA redimensionnée pour une icône de menu
+/// (évite de décoder les PNG pleine résolution, ~30 Mo en RGBA pour un écran 4K).
+fn thumbnail_image(path: &std::path::Path) -> Option<Image<'static>> {
+    let bytes = std::fs::read(path).ok()?;
+    let decoded = image::load_from_memory(&bytes).ok()?;
+    let thumbnail = decoded
+        .thumbnail(THUMBNAIL_SIZE, THUMBNAIL_SIZE)
+        .into_rgba8();
+    let (width, height) = (thumbnail.width(), thumbnail.height());
+    let rgba = thumbnail.into_raw();
+    Some(Image::new(&rgba, width, height).to_owned())
+}
+
+/// Reconstruit le menu du tray pour refléter les dernières captures enregistrées.
+fn refresh_tray_menu(app: &AppHandle, i18n: &i18n::I18n) {
+    if let Some(tray) = app.tray_by_id(TRAY_ID) {
+        let update = app
+            .try_state::<AppState>()
+            .and_then(|state| state.update.lock().ok().and_then(|u| u.clone()));
+        match build_menu(app, i18n, update.as_ref()) {
+            Ok(menu) => {
+                if let Err(e) = tray.set_menu(Some(menu)) {
+                    eprintln!("mise à jour du menu tray : {e}");
+                }
+            }
+            Err(e) => eprintln!("construction du menu tray : {e}"),
         }
     }
 }
@@ -306,6 +369,8 @@ fn build_menu(
         None::<&str>,
     )?;
     let separator_bottom = PredefinedMenuItem::separator(app)?;
+    let open_dir_item =
+        MenuItem::with_id(app, "open_dir", i18n.t("tray.open_dir"), true, None::<&str>)?;
     let quit_item = MenuItem::with_id(app, "quit", i18n.t("tray.quit"), true, None::<&str>)?;
     let download_item = update
         .map(|release| {
@@ -318,31 +383,50 @@ fn build_menu(
             )
         })
         .transpose()?;
-    match &download_item {
-        Some(item) => Menu::with_items(
+
+    // Miniatures cliquables des dernières captures enregistrées.
+    let mut recent_items: Vec<IconMenuItem<tauri::Wry>> = Vec::new();
+    for path in recent_captures(RECENT_CAPTURES_LIMIT) {
+        let label = path
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_else(|| path.to_string_lossy().into_owned());
+        let icon = thumbnail_image(&path);
+        let item = IconMenuItem::with_id(
             app,
-            &[
-                &capture_item,
-                &settings_item,
-                &separator_top,
-                &toggle_updates,
-                item,
-                &separator_bottom,
-                &quit_item,
-            ],
-        ),
-        None => Menu::with_items(
-            app,
-            &[
-                &capture_item,
-                &settings_item,
-                &separator_top,
-                &toggle_updates,
-                &separator_bottom,
-                &quit_item,
-            ],
-        ),
+            format!("{RECENT_ID_PREFIX}{}", path.display()),
+            label,
+            true,
+            icon,
+            None::<&str>,
+        )?;
+        recent_items.push(item);
     }
+    let sep_recent = PredefinedMenuItem::separator(app)?;
+    let sep_dir = PredefinedMenuItem::separator(app)?;
+    let sep_quit = PredefinedMenuItem::separator(app)?;
+
+    let mut items: Vec<&dyn IsMenuItem<tauri::Wry>> = vec![
+        &capture_item,
+        &settings_item,
+        &separator_top,
+        &toggle_updates,
+    ];
+    if let Some(item) = &download_item {
+        items.push(item);
+    }
+    items.push(&separator_bottom);
+    if !recent_items.is_empty() {
+        items.push(&sep_recent);
+        for item in &recent_items {
+            items.push(item);
+        }
+    }
+    items.push(&sep_dir);
+    items.push(&open_dir_item);
+    items.push(&sep_quit);
+    items.push(&quit_item);
+    Menu::with_items(app, &items)
 }
 
 fn persist_settings(app: &AppHandle, settings: &Settings) {
@@ -386,7 +470,7 @@ fn build_tray(
     let menu = build_menu(app, i18n, update)?;
     let i18n = i18n.clone();
 
-    TrayIconBuilder::new()
+    TrayIconBuilder::with_id(TRAY_ID)
         .icon_templated(tauri::include_image!("icons/tray-template.png"))
         .tooltip("mwl-shot")
         .menu(&menu)
@@ -400,12 +484,30 @@ fn build_tray(
                                 "{}",
                                 i18n.tf("capture.saved", &[("path", result.file_path.clone())])
                             );
+                            refresh_tray_menu(app, &i18n);
                         }
                         Err(e) => {
                             let msg = i18n.tf("capture.error", &[("error", e.to_string())]);
                             eprintln!("{msg}");
                             app.dialog().message(msg);
                         }
+                    }
+                }
+            }
+            "open_dir" => {
+                if let Some(state) = app.try_state::<AppState>() {
+                    let dir = capture_core::output::resolve_output_dir(None);
+                    if let Err(e) = state.provider.open_in_file_manager(&dir) {
+                        eprintln!("ouverture du dossier de sortie : {e}");
+                    }
+                }
+            }
+            _ if event.id().as_ref().starts_with(RECENT_ID_PREFIX) => {
+                if let Some(state) = app.try_state::<AppState>() {
+                    let id = event.id().as_ref();
+                    let path = std::path::Path::new(&id[RECENT_ID_PREFIX.len()..]);
+                    if let Err(e) = state.provider.open_in_file_manager(path) {
+                        eprintln!("ouverture de la capture : {e}");
                     }
                 }
             }
@@ -468,7 +570,7 @@ fn spawn_update_check(app: AppHandle) {
         {
             eprintln!("notification indisponible : {e}");
         }
-        if let Some(tray) = app.tray_by_id("main") {
+        if let Some(tray) = app.tray_by_id(TRAY_ID) {
             match build_menu(&app, &i18n::I18n::load(), Some(&release)) {
                 Ok(menu) => {
                     if let Err(e) = tray.set_menu(Some(menu)) {

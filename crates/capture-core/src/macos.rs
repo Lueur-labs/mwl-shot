@@ -208,6 +208,11 @@ impl CaptureProvider for MacOsCaptureProvider {
         Ok(windows)
     }
 
+    fn open_in_file_manager(&self, path: &std::path::Path) -> CaptureResultT<()> {
+        run_command("open", &[path.to_string_lossy().to_string()])?;
+        Ok(())
+    }
+
     fn copy_to_clipboard(&self, file_path: &str) -> CaptureResultT<()> {
         run_command(
             "osascript",

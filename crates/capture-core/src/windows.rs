@@ -466,6 +466,16 @@ impl CaptureProvider for WindowsCaptureProvider {
         }
     }
 
+    fn open_in_file_manager(&self, path: &std::path::Path) -> CaptureResultT<()> {
+        // explorer.exe renvoie un code de sortie non nul même en cas de succès :
+        // on se contente de le lancer sans attendre son exit code.
+        std::process::Command::new("explorer")
+            .arg(path)
+            .spawn()
+            .map_err(CaptureError::Io)?;
+        Ok(())
+    }
+
     fn copy_to_clipboard(&self, file_path: &str) -> CaptureResultT<()> {
         let output = Command::new("powershell")
             .args([

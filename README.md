@@ -195,6 +195,11 @@ absente ou invalide retombe sur `screen`. Exemple :
 CAPTURE_DEFAULT_MODE=selection cargo tauri dev
 ```
 
+L'app démarre dans la barre de menu (tray). « Capturer l'écran » prend directement une
+capture plein écran, sans overlay plein écran ; les captures par fenêtre ou par zone
+passent par les outils MCP (`capture_window`, `capture_region`). Le menu affiche aussi les
+cinq dernières captures en miniatures (cliquer sur une miniature ouvre le fichier) et une
+action « Ouvrir le dossier » pour ouvrir le dossier de sortie dans le Finder/Explorateur.
 
 ## Roadmap multi-plateforme
 

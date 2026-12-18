@@ -155,6 +155,13 @@ crates/
 (dossier de sortie, format, raccourci clavier), sans menus imbriqués ; ils sont enregistrés
 dans `settings.json` (dossier de configuration de l'app).
 
+Au lancement, l'app interroge discrètement la dernière release GitHub
+(`api.github.com/repos/Lueur-labs/mwl-shot/releases/latest`, 5 s max) : si une version plus
+récente existe, une notification l'annonce et le menu du tray propose « Télécharger la vX.Y.Z »
+(lien vers la page de la release). Ce contrôle est désactivable via la case
+« Vérifier les mises à jour » du tray ; le réglage est persisté dans `settings.json`, dans le
+dossier de configuration de l'app.
+
 ## Roadmap multi-plateforme
 
 Le trait `CaptureProvider` isole toute la logique spécifique à l'OS :

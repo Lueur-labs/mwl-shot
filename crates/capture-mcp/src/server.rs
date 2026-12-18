@@ -139,7 +139,7 @@ mod tests {
     }
 
     #[test]
-    fn tools_list_returns_six_tools() {
+    fn tools_list_returns_seven_tools() {
         let line = r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#;
         let out = handle_message(line, &FakeProvider).unwrap();
         let v: Value = serde_json::from_str(&out).unwrap();
@@ -149,8 +149,9 @@ mod tests {
             .iter()
             .map(|t| t["name"].as_str().unwrap())
             .collect();
-        assert_eq!(names.len(), 6);
+        assert_eq!(names.len(), 7);
         assert!(names.contains(&"capture_screen"));
+        assert!(names.contains(&"capture_terminal"));
     }
 
     #[test]

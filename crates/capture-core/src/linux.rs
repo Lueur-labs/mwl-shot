@@ -1,8 +1,46 @@
 use crate::encode::finalize_capture;
-use crate::output::build_capture_file_path;
+use crate::output::{build_capture_file_path, build_output_file_path};
 use crate::provider::{CaptureError, CaptureProvider, CaptureResultT};
-use crate::types::{CaptureOptions, CaptureResult, DisplayInfo, OutputFormat, Rect, WindowInfo};
+use crate::types::{
+    last_lines, CaptureOptions, CaptureResult, DisplayInfo, OutputFormat, Rect, TerminalCapture,
+    TerminalOptions, WindowInfo,
+};
 use std::path::Path;
+
+/// Exécute une commande système et renvoie sa sortie standard (texte).
+fn run_command(command: &str, args: &[String]) -> CaptureResultT<String> {
+    let output = std::process::Command::new(command)
+        .args(args)
+        .output()
+        .map_err(CaptureError::Io)?;
+    if !output.status.success() {
+        return Err(CaptureError::CommandFailed {
+            command: command.to_string(),
+            stderr: String::from_utf8_lossy(&output.stderr).trim().to_string(),
+        });
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).to_string())
+}
+
+/// Arguments de `tmux capture-pane -p` : `-S -` capture tout le scrollback,
+/// `-S -N` seulement les N dernières lignes. `-t <pane>` cible le pane
+/// courant (variable `TMUX_PANE`) quand elle est connue.
+pub fn args_for_tmux_capture_pane(max_lines: Option<u32>, pane: Option<&str>) -> Vec<String> {
+    let mut args = vec![
+        "capture-pane".to_string(),
+        "-p".to_string(),
+        "-S".to_string(),
+    ];
+    match max_lines {
+        Some(n) => args.push(format!("-{n}")),
+        None => args.push("-".to_string()),
+    }
+    if let Some(pane) = pane {
+        args.push("-t".to_string());
+        args.push(pane.to_string());
+    }
+    args
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Session {
@@ -905,6 +943,29 @@ impl CaptureProvider for LinuxCaptureProvider {
             )),
         }
     }
+
+    fn capture_terminal_text(&self, options: &TerminalOptions) -> CaptureResultT<TerminalCapture> {
+        // Le scrollback d'un terminal se lit dans le multiplexeur : sans tmux,
+        // le buffer du tty d'un autre processus n'est pas accessible.
+        let pane = std::env::var("TMUX_PANE").ok();
+        if std::env::var_os("TMUX").is_none() && pane.is_none() {
+            return Err(CaptureError::Parse(
+                "capture_terminal sur Linux requiert tmux : lancer le serveur depuis un pane tmux (TMUX absent)".to_string(),
+            ));
+        }
+        let args = args_for_tmux_capture_pane(options.max_lines, pane.as_deref());
+        let stdout = run_command("tmux", &args)?;
+        let text = match options.max_lines {
+            Some(max) => last_lines(&stdout, max as usize),
+            None => stdout,
+        };
+        let file = build_output_file_path(options.output_dir.as_deref(), "terminal", "txt")?;
+        std::fs::write(&file, &text).map_err(CaptureError::Io)?;
+        Ok(TerminalCapture {
+            file_path: file.to_string_lossy().to_string(),
+            text,
+        })
+    }
 }
 
 #[cfg(test)]
@@ -958,5 +1019,21 @@ mod tests {
             height: 2,
         };
         assert!(crop_rgba(&src, 16, rect, 4, 1).is_none());
+    }
+
+    #[test]
+    fn tmux_capture_pane_tout_le_scrollback() {
+        assert_eq!(
+            args_for_tmux_capture_pane(None, None),
+            vec!["capture-pane", "-p", "-S", "-"]
+        );
+    }
+
+    #[test]
+    fn tmux_capture_pane_limite_et_pane() {
+        assert_eq!(
+            args_for_tmux_capture_pane(Some(50), Some("%3")),
+            vec!["capture-pane", "-p", "-S", "-50", "-t", "%3"]
+        );
     }
 }

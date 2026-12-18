@@ -15,7 +15,7 @@ cargo clippy --all-targets -- -D warnings # bloquant en CI (audit.yml)
 cargo audit                               # audit RUSTSEC des dépendances, bloquant en CI (audit.yml)
 cargo deny check licenses                 # licences des dépendances, bloquant en CI (deny.toml)
 cargo machete                             # dépendances inutilisées, bloquant en CI (audit.yml)
-cargo test                                # 24 tests unitaires, capture-core + capture-mcp
+cargo test                                # 39 tests unitaires, capture-core + capture-mcp
 cargo build --release -p capture-mcp
 ./scripts/test_capture_macos.sh           # captures réelles, macOS uniquement
 cargo tauri dev                           # interface Tauri, hors CI
@@ -33,14 +33,15 @@ cargo tauri dev                           # interface Tauri, hors CI
   et `system_profiler`.
 - `crates/capture-core/src/output.rs` : dossier de sortie, `CAPTURE_OUTPUT_DIR`, noms horodatés.
 - `crates/capture-mcp/src/server.rs` : boucle JSON-RPC 2.0 sur stdio.
-- `crates/capture-mcp/src/tools.rs` : les six outils et leurs handlers.
+- `crates/capture-mcp/src/tools.rs` : les sept outils et leurs handlers.
 - `crates/capture-app/` : enveloppe Tauri, overlay transparent, frontend vanilla JS.
 
 ## Invariants à ne pas casser
 
 - **Contrat MCP figé** : `capture_screen`, `capture_window`, `capture_region`,
-  `capture_interactive`, `list_windows`, `list_displays`. Un ajout est possible, une signature
-  existante ne change pas sans migration explicite des clients.
+  `capture_interactive`, `capture_terminal`, `list_windows`, `list_displays`. Un ajout est
+  possible (ex. `capture_terminal`, voir ADR 0005), une signature existante ne change pas
+  sans migration explicite des clients.
 - **Tout code OS derrière `CaptureProvider`** ; aucune commande système ailleurs.
 - **Zéro dépendance au runtime** pour le serveur MCP : binaire autonome, JSON-RPC sur stdio,
   aucun accès réseau, aucun port ouvert.

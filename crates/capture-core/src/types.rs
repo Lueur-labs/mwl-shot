@@ -88,6 +88,36 @@ pub struct CaptureResult {
     pub mime_type: String,
 }
 
+/// Options de la capture texte du terminal (scrollback).
+#[derive(Debug, Clone, Default)]
+pub struct TerminalOptions {
+    pub output_dir: Option<String>,
+    pub max_lines: Option<u32>,
+}
+
+/// Résultat d'une capture texte de terminal : le scrollback en texte brut,
+/// bien plus léger qu'une image PNG de la même fenêtre.
+#[derive(Debug, Clone)]
+pub struct TerminalCapture {
+    pub file_path: String,
+    pub text: String,
+}
+
+/// Garde les `max` dernières lignes d'un texte (la fin du scrollback est la
+/// partie la plus utile pour un agent). Retourne une chaîne normalisée sans
+/// saut de ligne final.
+pub fn last_lines(text: &str, max: usize) -> String {
+    if max == 0 {
+        return String::new();
+    }
+    let lines: Vec<&str> = text.lines().collect();
+    if lines.len() <= max {
+        lines.join("\n")
+    } else {
+        lines[lines.len() - max..].join("\n")
+    }
+}
+
 /// Type MIME du format de sortie par défaut.
 ///
 /// PNG est un format sans perte : la capture écrite sur disque est bit-à-bit
@@ -148,5 +178,18 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(o.jpeg_quality(), 42);
+    }
+
+    #[test]
+    fn last_lines_garde_la_fin_du_scrollback() {
+        let text = "l1\nl2\nl3\nl4\n";
+        assert_eq!(last_lines(text, 2), "l3\nl4");
+        assert_eq!(last_lines(text, 10), "l1\nl2\nl3\nl4");
+        assert_eq!(last_lines(text, 0), "");
+    }
+
+    #[test]
+    fn last_lines_texte_vide() {
+        assert_eq!(last_lines("", 5), "");
     }
 }

@@ -1,5 +1,5 @@
 use base64::Engine;
-use capture_core::{CaptureOptions, CaptureProvider, OutputFormat, Rect};
+use capture_core::{CaptureOptions, CaptureProvider, OutputFormat, Rect, TerminalOptions};
 use serde_json::{json, Value};
 use std::fs;
 
@@ -72,6 +72,18 @@ pub fn tool_defs() -> Vec<ToolDef> {
             }),
         },
         ToolDef {
+            name: "capture_terminal",
+            description: "Renvoie le contenu texte (scrollback) du terminal actif, bien plus léger qu'une image PNG.",
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "maxLines": { "type": "integer", "minimum": 1, "description": "Nombre maximal de lignes renvoyées (fin du scrollback)" },
+                    "outputDir": { "type": "string", "description": "Dossier de sortie (défaut : ~/Pictures/Captures-MCP)" }
+                },
+                "additionalProperties": false
+            }),
+        },
+        ToolDef {
             name: "list_windows",
             description: "Liste les fenêtres visibles à l'écran avec leurs identifiants (pour capture_window).",
             input_schema: json!({ "type": "object", "properties": {} }),
@@ -98,6 +110,15 @@ fn image_result(file_path: &str, mime_type: &str, label: &str) -> Value {
         }),
         Err(e) => error_result(&format!("lecture de {file_path} impossible : {e}")),
     }
+}
+
+fn text_result(file_path: &str, text: &str, label: &str) -> Value {
+    json!({
+        "content": [
+            { "type": "text", "text": text },
+            { "type": "text", "text": format!("{label} : {file_path}") }
+        ]
+    })
 }
 
 fn get_str(args: &Value, key: &str) -> Option<String> {
@@ -180,6 +201,19 @@ pub fn call_tool(provider: &dyn CaptureProvider, name: &str, args: &Value) -> Va
             ),
             Err(e) => error_result(&e.to_string()),
         },
+        "capture_terminal" => {
+            let terminal_options = TerminalOptions {
+                output_dir: get_str(args, "outputDir"),
+                max_lines: args
+                    .get("maxLines")
+                    .and_then(|v| v.as_u64())
+                    .and_then(|v| u32::try_from(v).ok()),
+            };
+            match provider.capture_terminal_text(&terminal_options) {
+                Ok(r) => text_result(&r.file_path, &r.text, "Scrollback du terminal enregistré"),
+                Err(e) => error_result(&e.to_string()),
+            }
+        }
         "list_windows" => match provider.list_windows() {
             Ok(windows) => {
                 json!({ "content": [{ "type": "text", "text": serde_json::to_string_pretty(&windows).unwrap_or_default() }] })
@@ -200,7 +234,7 @@ pub fn call_tool(provider: &dyn CaptureProvider, name: &str, args: &Value) -> Va
 mod tests {
     use super::*;
     use capture_core::provider::CaptureError;
-    use capture_core::{CaptureResult, DisplayInfo, WindowInfo};
+    use capture_core::{last_lines, CaptureResult, DisplayInfo, TerminalCapture, WindowInfo};
 
     const PNG_1PX: &[u8] = &[
         0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44,
@@ -265,10 +299,24 @@ mod tests {
                 },
             }])
         }
+        fn capture_terminal_text(
+            &self,
+            o: &TerminalOptions,
+        ) -> Result<TerminalCapture, CaptureError> {
+            let brut = "$ cargo test\ntest result: ok\n$ ";
+            let text = match o.max_lines {
+                Some(m) => last_lines(brut, m as usize),
+                None => brut.to_string(),
+            };
+            Ok(TerminalCapture {
+                file_path: "/tmp/capture-terminal-test.txt".into(),
+                text,
+            })
+        }
     }
 
     #[test]
-    fn six_tools_are_defined() {
+    fn seven_tools_are_defined() {
         let names: Vec<&str> = tool_defs().iter().map(|t| t.name).collect();
         assert_eq!(
             names,
@@ -277,6 +325,7 @@ mod tests {
                 "capture_window",
                 "capture_region",
                 "capture_interactive",
+                "capture_terminal",
                 "list_windows",
                 "list_displays"
             ]
@@ -333,8 +382,14 @@ mod tests {
 
     #[test]
     fn capture_tools_expose_format_and_quality() {
+        const IMAGE_CAPTURE_TOOLS: [&str; 4] = [
+            "capture_screen",
+            "capture_window",
+            "capture_region",
+            "capture_interactive",
+        ];
         for t in tool_defs() {
-            if t.name.starts_with("capture_") {
+            if IMAGE_CAPTURE_TOOLS.contains(&t.name) {
                 let props = t.input_schema["properties"].as_object().unwrap();
                 assert!(props.contains_key("format"), "{} sans format", t.name);
                 assert!(props.contains_key("quality"), "{} sans quality", t.name);
@@ -375,5 +430,22 @@ mod tests {
     fn unknown_tool_is_an_error() {
         let res = call_tool(&FakeProvider, "nope", &json!({}));
         assert_eq!(res["isError"], true);
+    }
+
+    #[test]
+    fn capture_terminal_returns_text_content() {
+        let res = call_tool(&FakeProvider, "capture_terminal", &json!({}));
+        assert_ne!(res.get("isError"), Some(&json!(true)));
+        let content = res["content"].as_array().unwrap();
+        assert_eq!(content[0]["type"], "text");
+        assert!(content[0]["text"].as_str().unwrap().contains("cargo test"));
+        assert!(content[1]["text"].as_str().unwrap().contains(".txt"));
+    }
+
+    #[test]
+    fn capture_terminal_honore_max_lines() {
+        let res = call_tool(&FakeProvider, "capture_terminal", &json!({ "maxLines": 1 }));
+        let text = res["content"][0]["text"].as_str().unwrap();
+        assert_eq!(text, "$ ");
     }
 }

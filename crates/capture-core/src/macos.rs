@@ -1,7 +1,10 @@
 use crate::encode::finalize_capture;
-use crate::output::build_capture_file_path;
+use crate::output::{build_capture_file_path, build_output_file_path};
 use crate::provider::{CaptureError, CaptureProvider, CaptureResultT};
-use crate::types::{CaptureOptions, CaptureResult, DisplayInfo, OutputFormat, Rect, WindowInfo};
+use crate::types::{
+    last_lines, CaptureOptions, CaptureResult, DisplayInfo, OutputFormat, Rect, TerminalCapture,
+    TerminalOptions, WindowInfo,
+};
 use std::process::Command;
 
 pub fn args_for_full_screen(file: &str, display_id: Option<u32>) -> Vec<String> {
@@ -28,6 +31,17 @@ pub fn args_for_region(rect: Rect, file: &str) -> Vec<String> {
 
 pub fn args_for_interactive(file: &str) -> Vec<String> {
     vec!["-x".to_string(), "-i".to_string(), file.to_string()]
+}
+
+/// Scrollback de la fenêtre Terminal.app au premier plan, via AppleScript :
+/// la propriété `history` d'une fenêtre Terminal contient tout le texte
+/// défilé. Sans fenêtre Terminal ouverte, `osascript` échoue avec une erreur
+/// explicite (code de sortie non nul + message sur stderr).
+pub fn args_for_terminal_scrollback() -> Vec<String> {
+    vec![
+        "-e".to_string(),
+        "tell application \"Terminal\" to if (count of its windows) > 0 then get history of front window else error \"aucune fenêtre Terminal.app ouverte\"".to_string(),
+    ]
 }
 
 const LIST_WINDOWS_JXA: &str = r#"
@@ -186,6 +200,20 @@ impl CaptureProvider for MacOsCaptureProvider {
             serde_json::from_str(&stdout).map_err(|e| CaptureError::Parse(e.to_string()))?;
         Ok(windows)
     }
+
+    fn capture_terminal_text(&self, options: &TerminalOptions) -> CaptureResultT<TerminalCapture> {
+        let stdout = run_command("osascript", &args_for_terminal_scrollback())?;
+        let text = match options.max_lines {
+            Some(max) => last_lines(&stdout, max as usize),
+            None => stdout,
+        };
+        let file = build_output_file_path(options.output_dir.as_deref(), "terminal", "txt")?;
+        std::fs::write(&file, &text).map_err(CaptureError::Io)?;
+        Ok(TerminalCapture {
+            file_path: file.to_string_lossy().to_string(),
+            text,
+        })
+    }
 }
 
 #[cfg(test)]
@@ -236,5 +264,13 @@ mod tests {
             args_for_interactive("/tmp/i.png"),
             vec!["-x", "-i", "/tmp/i.png"]
         );
+    }
+
+    #[test]
+    fn terminal_scrollback_via_osascript_history() {
+        let args = args_for_terminal_scrollback();
+        assert_eq!(args[0], "-e");
+        assert!(args[1].contains("history"));
+        assert!(args[1].contains("Terminal"));
     }
 }

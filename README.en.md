@@ -30,7 +30,7 @@ crates/
 │   └── types.rs         Rect, WindowInfo, DisplayInfo, CaptureResult…
 ├── capture-mcp/     MCP server binary: JSON-RPC 2.0 over stdio, zero external runtime
 │   ├── server.rs        Protocol loop (initialize, tools/list, tools/call, ping, JSON-RPC errors)
-│   └── tools.rs         The 6 MCP tools + handlers
+│   └── tools.rs         The 7 MCP tools + handlers
 └── capture-app/     Tauri desktop app (window + tray), shares capture-core
     └── frontend/    Minimal UI (vanilla JS, window.__TAURI__)
 ```
@@ -90,12 +90,17 @@ over stdio, one message per line.
 | `capture_window` | Capture a window via its `windowId` |
 | `capture_region` | Capture a region `{x, y, width, height}` |
 | `capture_interactive` | Interactive capture (manual on-screen selection) |
+| `capture_terminal` | Returns the active terminal's scrollback as **plain text** (much lighter than an image) |
 | `list_windows` | List visible windows with their identifiers |
 | `list_displays` | List available displays |
 
 Each capture returns the image as MCP content (`image/png`, base64) **and** saves it
 to `~/Pictures/Captures-MCP/` (overridable via `outputDir` or the `CAPTURE_OUTPUT_DIR`
-environment variable).
+environment variable). `capture_terminal` returns the raw terminal text as MCP content
+(`text`) and saves it to a `.txt` file in the same directory (`maxLines` caps the number
+of returned lines, end of the scrollback). On macOS, the scrollback is read via
+`osascript` (Terminal.app); on Linux, via `tmux capture-pane` when the server runs in a
+tmux pane; elsewhere, the tool returns an explicit error.
 
 ## Running the app (Tauri UI)
 

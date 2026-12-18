@@ -63,7 +63,7 @@ Configuration pour Claude Desktop
 Le serveur parle **JSON-RPC 2.0 sur stdio** (un message par ligne) : aucune dépendance
 Node, aucun port ouvert, aucun accès réseau.
 
-### Les 6 outils exposés
+### Les 7 outils exposés
 
 | Outil | Description |
 | --- | --- |
@@ -71,12 +71,18 @@ Node, aucun port ouvert, aucun accès réseau.
 | `capture_window` | Capture une fenêtre via son `windowId` |
 | `capture_region` | Capture une zone `{x, y, width, height}` |
 | `capture_interactive` | Capture interactive (sélection manuelle à l'écran) |
+| `capture_terminal` | Renvoie le scrollback du terminal actif en **texte brut** (bien plus léger qu'une image) |
 | `list_windows` | Liste les fenêtres visibles avec leurs identifiants |
 | `list_displays` | Liste les écrans disponibles |
 
 Chaque capture renvoie l'image en contenu MCP (`image/png`, **base64**) **et**
 l'enregistre en local dans `~/Pictures/Captures-MCP/` (surchargeable via `outputDir`
-ou la variable d'environnement `CAPTURE_OUTPUT_DIR`).
+ou la variable d'environnement `CAPTURE_OUTPUT_DIR`). `capture_terminal` renvoie le
+texte brut du terminal en contenu MCP (`text`) et l'enregistre dans un fichier `.txt`
+au même endroit (`maxLines` limite le nombre de lignes renvoyées, fin du scrollback).
+Sur macOS, le scrollback est lu via `osascript` (Terminal.app) ; sur Linux, via
+`tmux capture-pane` quand le serveur tourne dans un pane tmux ; ailleurs, l'outil
+renvoie une erreur explicite.
 
 Par défaut, le format de sortie est le **PNG sans perte** (`image/png`). Les quatre outils
 de capture acceptent deux paramètres optionnels : `format` (`png` ou `jpeg`) et `quality`
@@ -143,7 +149,7 @@ crates/
 - `crates/capture-core/src/provider.rs` : trait `CaptureProvider`, seule frontière avec l'OS.
 - `crates/capture-core/src/platform.rs` : `provider_for()`, unique point d'enregistrement des plateformes.
 - `crates/capture-mcp/src/server.rs` : boucle JSON-RPC 2.0 sur stdio.
-- `crates/capture-mcp/src/tools.rs` : les six outils et leurs handlers.
+- `crates/capture-mcp/src/tools.rs` : les sept outils et leurs handlers.
 
 ## Prérequis
 
@@ -154,6 +160,13 @@ crates/
 « Réglages… » ouvre un panneau unique et plat qui regroupe tous les réglages de l'app
 (dossier de sortie, format, raccourci clavier), sans menus imbriqués ; ils sont enregistrés
 dans `settings.json` (dossier de configuration de l'app).
+
+Au lancement, l'app interroge discrètement la dernière release GitHub
+(`api.github.com/repos/Lueur-labs/mwl-shot/releases/latest`, 5 s max) : si une version plus
+récente existe, une notification l'annonce et le menu du tray propose « Télécharger la vX.Y.Z »
+(lien vers la page de la release). Ce contrôle est désactivable via la case
+« Vérifier les mises à jour » du tray ; le réglage est persisté dans `settings.json`, dans le
+dossier de configuration de l'app.
 
 ## Roadmap multi-plateforme
 

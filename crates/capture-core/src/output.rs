@@ -91,19 +91,27 @@ pub fn sanitize_kind(kind: &str) -> String {
     out.trim_matches('-').to_string()
 }
 
-pub fn build_capture_file_path(
+pub fn build_output_file_path(
     output_dir: Option<&str>,
     kind: &str,
-    format: OutputFormat,
+    ext: &str,
 ) -> std::io::Result<PathBuf> {
     let dir = ensure_output_dir(output_dir)?;
     let file = format!(
         "capture-{}-{}.{}",
         sanitize_kind(kind),
         timestamp(SystemTime::now()),
-        format.extension()
+        ext
     );
     Ok(dir.join(file))
+}
+
+pub fn build_capture_file_path(
+    output_dir: Option<&str>,
+    kind: &str,
+    format: OutputFormat,
+) -> std::io::Result<PathBuf> {
+    build_output_file_path(output_dir, kind, format.extension())
 }
 
 #[cfg(test)]
@@ -140,6 +148,15 @@ mod tests {
         let path = build_capture_file_path(Some(tmp.to_str().unwrap()), "zone", OutputFormat::Jpeg)
             .unwrap();
         assert!(path.to_str().unwrap().ends_with(".jpg"));
+        fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn build_output_file_path_utilise_l_extension_donnee() {
+        let tmp = env::temp_dir().join(format!("capture-core-test-ext-{}", std::process::id()));
+        let path = build_output_file_path(Some(tmp.to_str().unwrap()), "terminal", "txt").unwrap();
+        assert!(path.to_str().unwrap().contains("capture-terminal-"));
+        assert!(path.to_str().unwrap().ends_with(".txt"));
         fs::remove_dir_all(&tmp).ok();
     }
 

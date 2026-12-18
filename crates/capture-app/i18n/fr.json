@@ -1,7 +1,9 @@
 {
   "tray.capture": "Capturer l'écran",
   "tray.quit": "Quitter",
+  "tray.settings": "Réglages…",
   "capture.saved": "capture enregistrée : {path}",
   "capture.error": "Échec de la capture : {error}\n\nSur macOS, vérifiez que mwl-shot a l'autorisation « Enregistrement d'écran » (Réglages Système → Confidentialité et sécurité).",
-  "app.launch_error": "erreur au lancement de l'application"
+  "app.launch_error": "erreur au lancement de l'application",
+  "settings.title": "Réglages"
 }

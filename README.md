@@ -145,6 +145,10 @@ crates/
 - macOS (v1) pour les captures réelles — `screencapture` et `osascript` sont fournis par le système
 - Pour l'UI : Tauri CLI (`cargo install tauri-cli` ou `npm i -g @tauri-apps/cli`)
 
+« Réglages… » ouvre un panneau unique et plat qui regroupe tous les réglages de l'app
+(dossier de sortie, format, raccourci clavier), sans menus imbriqués ; ils sont enregistrés
+dans `settings.json` (dossier de configuration de l'app).
+
 ## Roadmap multi-plateforme
 
 Le trait `CaptureProvider` isole toute la logique spécifique à l'OS :

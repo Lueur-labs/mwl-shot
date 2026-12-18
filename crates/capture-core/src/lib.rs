@@ -14,5 +14,5 @@ pub use platform::{provider_for, ProviderError, SUPPORTED_PLATFORMS};
 pub use provider::CaptureProvider;
 pub use types::{
     last_lines, CaptureOptions, CaptureResult, DisplayInfo, OutputFormat, Rect, TerminalCapture,
-    TerminalOptions, WindowInfo,
+    TerminalOptions, WindowInfo, CAPTURE_MIME_TYPE,
 };

@@ -33,15 +33,15 @@ cargo tauri dev                           # interface Tauri, hors CI
   et `system_profiler`.
 - `crates/capture-core/src/output.rs` : dossier de sortie, `CAPTURE_OUTPUT_DIR`, noms horodatés.
 - `crates/capture-mcp/src/server.rs` : boucle JSON-RPC 2.0 sur stdio.
-- `crates/capture-mcp/src/tools.rs` : les sept outils et leurs handlers.
+- `crates/capture-mcp/src/tools.rs` : les huit outils et leurs handlers.
 - `crates/capture-app/` : enveloppe Tauri, overlay transparent, frontend vanilla JS.
 
 ## Invariants à ne pas casser
 
 - **Contrat MCP figé** : `capture_screen`, `capture_window`, `capture_region`,
-  `capture_interactive`, `capture_terminal`, `list_windows`, `list_displays`. Un ajout est
-  possible (ex. `capture_terminal`, voir ADR 0005), une signature existante ne change pas
-  sans migration explicite des clients.
+  `capture_interactive`, `capture_terminal`, `list_windows`, `list_displays`, `last_capture`.
+  Un ajout est possible (ex. `capture_terminal`, voir ADR 0005), une signature existante ne
+  change pas sans migration explicite des clients.
 - **Tout code OS derrière `CaptureProvider`** ; aucune commande système ailleurs.
 - **Zéro dépendance au runtime** pour le serveur MCP : binaire autonome, JSON-RPC sur stdio,
   aucun accès réseau, aucun port ouvert.

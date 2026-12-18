@@ -2,6 +2,7 @@ use crate::encode::finalize_capture;
 use crate::output::build_capture_file_path;
 use crate::provider::{CaptureError, CaptureProvider, CaptureResultT};
 use crate::types::{CaptureOptions, CaptureResult, DisplayInfo, OutputFormat, Rect, WindowInfo};
+use std::process::Command;
 use std::sync::mpsc;
 use std::time::Duration;
 use windows::core::{factory, Interface, Ref, BOOL, HSTRING};
@@ -33,6 +34,17 @@ use windows::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GetWindowLongW, GetWindowModuleFileNameW, GetWindowRect, GetWindowTextW, IsWindow,
     GWL_EXSTYLE, MONITORINFOF_PRIMARY, WS_EX_TOOLWINDOW,
 };
+
+/// Script PowerShell qui charge le PNG et le place dans le presse-papiers
+/// Windows (via System.Windows.Forms.Clipboard.SetImage).
+fn clipboard_ps_script(file_path: &str) -> String {
+    let escaped = file_path.replace('\'', "''");
+    format!(
+        "Add-Type -AssemblyName System.Windows.Forms; \
+         Add-Type -AssemblyName System.Drawing; \
+         [System.Windows.Forms.Clipboard]::SetImage([System.Drawing.Image]::FromFile('{escaped}'))"
+    )
+}
 
 const FRAME_TIMEOUT: Duration = Duration::from_secs(10);
 
@@ -453,6 +465,25 @@ impl CaptureProvider for WindowsCaptureProvider {
             Ok(out)
         }
     }
+
+    fn copy_to_clipboard(&self, file_path: &str) -> CaptureResultT<()> {
+        let output = Command::new("powershell")
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                &clipboard_ps_script(file_path),
+            ])
+            .output()
+            .map_err(CaptureError::Io)?;
+        if !output.status.success() {
+            return Err(CaptureError::CommandFailed {
+                command: "powershell".to_string(),
+                stderr: String::from_utf8_lossy(&output.stderr).trim().to_string(),
+            });
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -493,6 +524,16 @@ mod tests {
             height: 2,
         };
         assert!(crop_bgra(&src, 16, rect, 4, 1).is_none());
+    }
+
+    #[test]
+    fn clipboard_ps_script_escapes_single_quotes() {
+        let script = clipboard_ps_script("C:\\Users\\a'b\\capture.png");
+        assert!(
+            script.contains("FromFile('C:\\Users\\a''b\\capture.png')"),
+            "script: {script}"
+        );
+        assert!(script.contains("Clipboard]::SetImage"), "script: {script}");
     }
 
     #[test]

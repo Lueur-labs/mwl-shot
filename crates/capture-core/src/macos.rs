@@ -33,6 +33,13 @@ pub fn args_for_interactive(file: &str) -> Vec<String> {
     vec!["-x".to_string(), "-i".to_string(), file.to_string()]
 }
 
+/// Script AppleScript qui place le fichier PNG dans le presse-papiers
+/// (format `«class PNGf»`, reconnu par le collage natif macOS).
+pub fn clipboard_script(file_path: &str) -> String {
+    let escaped = file_path.replace('\\', "\\\\").replace('"', "\\\"");
+    format!("set the clipboard to (read (POSIX file \"{escaped}\") as «class PNGf»)")
+}
+
 /// Scrollback de la fenêtre Terminal.app au premier plan, via AppleScript :
 /// la propriété `history` d'une fenêtre Terminal contient tout le texte
 /// défilé. Sans fenêtre Terminal ouverte, `osascript` échoue avec une erreur
@@ -201,6 +208,14 @@ impl CaptureProvider for MacOsCaptureProvider {
         Ok(windows)
     }
 
+    fn copy_to_clipboard(&self, file_path: &str) -> CaptureResultT<()> {
+        run_command(
+            "osascript",
+            &["-e".to_string(), clipboard_script(file_path)],
+        )?;
+        Ok(())
+    }
+
     fn capture_terminal_text(&self, options: &TerminalOptions) -> CaptureResultT<TerminalCapture> {
         let stdout = run_command("osascript", &args_for_terminal_scrollback())?;
         let text = match options.max_lines {
@@ -263,6 +278,16 @@ mod tests {
         assert_eq!(
             args_for_interactive("/tmp/i.png"),
             vec!["-x", "-i", "/tmp/i.png"]
+        );
+    }
+
+    #[test]
+    fn clipboard_script_uses_png_class_and_escapes_path() {
+        let script = clipboard_script("/tmp/a b\"c\\d.png");
+        assert!(script.contains("«class PNGf»"), "script: {script}");
+        assert!(
+            script.contains("POSIX file \"/tmp/a b\\\"c\\\\d.png\""),
+            "script: {script}"
         );
     }
 

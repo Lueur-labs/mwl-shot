@@ -78,7 +78,10 @@ Node, aucun port ouvert, aucun accès réseau.
 
 Chaque capture renvoie l'image en contenu MCP (`image/png`, **base64**) **et**
 l'enregistre en local dans `~/Pictures/Captures-MCP/` (surchargeable via `outputDir`
-ou la variable d'environnement `CAPTURE_OUTPUT_DIR`). `capture_terminal` renvoie le
+ou la variable d'environnement `CAPTURE_OUTPUT_DIR`), **et la copie dans le
+presse-papiers système** pour un collage direct (⌘V / Ctrl+V), y compris dans une
+conversation IA. Si la plateforme ne fournit pas cette copie, la capture fichier
+reste valide et la réponse MCP le signale sans erreur. `capture_terminal` renvoie le
 texte brut du terminal en contenu MCP (`text`) et l'enregistre dans un fichier `.txt`
 au même endroit (`maxLines` limite le nombre de lignes renvoyées, fin du scrollback).
 Sur macOS, le scrollback est lu via `osascript` (Terminal.app) ; sur Linux, via

@@ -46,6 +46,18 @@ pub trait CaptureProvider: Send + Sync {
     fn capture_interactive(&self, options: &CaptureOptions) -> CaptureResultT<CaptureResult>;
     fn list_displays(&self) -> CaptureResultT<Vec<DisplayInfo>>;
     fn list_windows(&self) -> CaptureResultT<Vec<WindowInfo>>;
+    /// Copie le fichier image donné dans le presse-papiers système.
+    ///
+    /// Comportement par défaut : non supporté, en dégradé gracieux (la capture
+    /// reste d'abord un fichier PNG). Chaque plateforme l'implémente via son
+    /// API native, toujours derrière ce trait.
+    fn copy_to_clipboard(&self, file_path: &str) -> CaptureResultT<()> {
+        let _ = file_path;
+        Err(CaptureError::Parse(
+            "copie dans le presse-papiers non supportée sur cette plateforme".to_string(),
+        ))
+    }
+
     /// Capture le contenu texte (scrollback) du terminal actif.
     ///
     /// Implémentation par défaut : erreur explicite. Les plateformes sans

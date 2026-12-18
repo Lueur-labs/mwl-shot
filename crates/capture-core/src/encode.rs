@@ -40,7 +40,7 @@ pub fn png_bytes_to_jpeg(png: &[u8], quality: u8) -> CaptureResultT<Vec<u8>> {
         png::ColorType::Rgb => (raw.to_vec(), jpeg_encoder::ColorType::Rgb),
         png::ColorType::Rgba => (raw.to_vec(), jpeg_encoder::ColorType::Rgba),
         png::ColorType::GrayscaleAlpha => (
-            raw.chunks_exact(2).map(|c| c[0]).collect(),
+            raw.as_chunks::<2>().0.iter().map(|c| c[0]).collect(),
             jpeg_encoder::ColorType::Luma,
         ),
         other => {
@@ -130,7 +130,7 @@ mod tests {
         let (w, h) = (64u32, 64u32);
         let mut rgb = vec![0u8; (w * h * 3) as usize];
         let mut state = 0x12345678u32;
-        for px in rgb.chunks_exact_mut(3) {
+        for px in rgb.as_chunks_mut::<3>().0 {
             state = state.wrapping_mul(1664525).wrapping_add(1013904223);
             px.copy_from_slice(&[(state >> 24) as u8, (state >> 16) as u8, (state >> 8) as u8]);
         }

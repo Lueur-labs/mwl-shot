@@ -14,11 +14,18 @@
 ## Vérifications
 
 - [ ] `cargo fmt --all --check` passe
+- [ ] `cargo clippy --all-targets -- -D warnings` passe
 - [ ] `cargo test` passe
 - [ ] `cargo build --release -p capture-mcp` passe
+- [ ] `cargo audit` ne remonte aucune vulnérabilité (workflow `audit`)
+- [ ] `cargo deny check licenses` et `cargo machete` passent (workflow `audit`)
 - [ ] `cargo tauri dev` vérifié si l'interface change
 - [ ] `./scripts/test_capture_macos.sh` exécuté sur un Mac si les captures réelles changent
 - [ ] README mis à jour si le comportement ou les outils MCP changent
+
+## Revue
+
+- [ ] Deux relecteurs ont validé la PR selon la checklist partagée [docs/REVUE.md](../blob/main/docs/REVUE.md)
 
 ## Issue liée
 

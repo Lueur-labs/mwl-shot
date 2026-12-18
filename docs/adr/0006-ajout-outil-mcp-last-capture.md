@@ -1,4 +1,4 @@
-# 0003 — Ajout de l'outil MCP `last_capture` (dernière capture enregistrée)
+# 0006 — Ajout de l'outil MCP `last_capture` (dernière capture enregistrée)
 
 - Statut : accepté
 - Date : 2026-12-17
@@ -25,7 +25,7 @@ dernière capture comme un outil MCP, avec le chemin et le contenu de l'image.
 
 ## Décision
 
-Option 1. `last_capture` est un septième outil, en lecture seule :
+Option 1. `last_capture` est un huitième outil, en lecture seule :
 
 - entrée : `outputDir` optionnel, même sémantique que les autres outils ;
 - sélection : fichiers `capture-*.png` du dossier, critère principal = date de
@@ -41,7 +41,7 @@ Option 1. `last_capture` est un septième outil, en lecture seule :
 
 - Le serveur reste sans état : `last_capture` fonctionne après un redémarrage, entre deux
   sessions client, et reflète aussi les captures écrites par l'application de bureau.
-- Le contrat MCP gagne un outil ; les six signatures existantes ne changent pas.
+- Le contrat MCP gagne un outil ; les sept signatures existantes ne changent pas.
 - La sélection dépend du système de fichiers (mtime) : sur un dossier partagé ou copié,
   « dernière » peut suivre la copie plutôt que la capture — acceptable, documenté ici.
 - Tests unitaires avec dossiers temporaires (capture-core + capture-mcp) ; aucune capture

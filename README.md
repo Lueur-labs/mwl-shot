@@ -171,6 +171,15 @@ un simple email suffit pour échanger.
 **Contact** : écrivez-nous par email à l'adresse de contact publiée sur le profil GitHub de
 l'organisation « Lueur-labs ».
 
+## Soutenir le projet
+
+mwl-shot est un projet indépendant, maintenu sur du temps libre. Pour financer la maintenance
+et la roadmap (Linux, etc.) :
+
+- [GitHub Sponsors](https://github.com/sponsors/Lueur-labs) : don ponctuel ou mensuel (le bouton
+  « Sponsor » s'affiche aussi en haut du dépôt grâce à `.github/FUNDING.yml`) ;
+- [Patreon](https://www.patreon.com/lueur-labs) : lien déclaré dans le même fichier.
+
 ## Licence
 
 [GPL-3.0](LICENSE) — logiciel libre, sources ouvertes, aucune télémétrie.

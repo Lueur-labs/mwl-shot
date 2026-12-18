@@ -6,7 +6,6 @@ dépôt. Les échanges se font en français.
 ## Signaler un bug
 
 Ouvrez une issue avec le template « Rapport de bug ». Un rapport exploitable contient :
-
 - le composant concerné : `capture-core`, `capture-mcp`, `capture-app` ou la CI ;
 - le système et sa version (macOS 15.2 Apple Silicon, Windows 11, Ubuntu 24.04…) ;
 - les étapes de reproduction, le résultat attendu et le résultat obtenu ;
@@ -22,7 +21,7 @@ Une vulnérabilité ne se signale pas en issue publique : voir [SECURITY.md](SEC
 Ouvrez une issue avec le template « Demande de fonctionnalité » en décrivant l'usage visé,
 pas seulement la solution technique.
 
-Les six outils MCP exposés (voir le README) forment un contrat stable : une proposition qui
+Les sept outils MCP exposés (voir le README) forment un contrat stable : une proposition qui
 les modifie doit expliquer la compatibilité avec les clients existants (Claude Desktop, etc.).
 
 ## Proposer du code
@@ -95,6 +94,25 @@ des commits cohérents, sans `wip`, `fix typo` ni reformatage accidentel.
 | `cargo-test` | ubuntu-latest | `cargo fmt --all --check`, `cargo test`, puis build release de `capture-mcp` |
 | `capture-macos` | macos-15 | `cargo test`, build release, puis smoke test MCP (`initialize`, `tools/list`, `capture_screen`, `capture_region`) et archivage des PNG |
 
+`.github/workflows/audit.yml` s'exécute aussi sur chaque push et chaque PR vers `main` :
+`cargo clippy --all-targets -- -D warnings`, `cargo audit` (base RUSTSEC),
+`cargo deny check licenses` (config `deny.toml`), `cargo machete` (dépendances inutilisées)
+et un scan de secrets `gitleaks` sur tout l'historique. Il se déclenche en plus le
+1er janvier, avril, juillet et octobre, ainsi qu'en manuel, pour la revue globale
+trimestrielle du dépôt — checklist dans [docs/REVUE.md](docs/REVUE.md).
+
+## Revue de code
+
+Chaque PR est relue par **deux relecteurs** avant fusion, selon la checklist partagée
+[docs/REVUE.md](docs/REVUE.md) : diff + tests, contrat MCP, invariants (voir AGENTS.md),
+CI verte, aucun secret dans le diff.
+
+Une **revue globale trimestrielle** de l'entièreté du code suit la même checklist, en
+priorisant les changements récents (`git log --since="3 months ago"`) : code mort
+(`cargo machete`, `cargo +nightly udeps`, `#[allow(dead_code)]`), sécurité (`cargo audit`,
+licences via `cargo deny`, blocs `unsafe`, secrets, permissions des workflows CI). Le
+rapport est consigné dans `docs/audit-<AAAA-MM-JJ>.md`.
+
 Deux conséquences pratiques :
 
 - une PR ouverte depuis un fork nécessite l'accord d'un mainteneur pour lancer le workflow ;
@@ -120,7 +138,7 @@ Deux conséquences pratiques :
 
 1. Implémenter `CaptureProvider` dans un nouveau fichier de `crates/capture-core/src/`.
 2. Enregistrer le provider dans `provider_for()` (`crates/capture-core/src/platform.rs`).
-3. Ne pas modifier la signature des six outils MCP : les clients IA doivent voir la même interface.
+3. Ne pas modifier la signature des outils MCP existants : les clients IA doivent voir la même interface.
 4. Ajouter des tests unitaires et, si possible, un job CI sur le runner correspondant.
 
 ## Licence

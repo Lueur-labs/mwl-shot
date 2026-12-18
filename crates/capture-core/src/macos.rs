@@ -1,7 +1,9 @@
-use crate::output::build_capture_file_path;
+use crate::encode::finalize_capture;
+use crate::output::{build_capture_file_path, build_output_file_path};
 use crate::provider::{CaptureError, CaptureProvider, CaptureResultT};
 use crate::types::{
-    CaptureOptions, CaptureResult, DisplayInfo, Rect, WindowInfo, CAPTURE_MIME_TYPE,
+    last_lines, CaptureOptions, CaptureResult, DisplayInfo, OutputFormat, Rect, TerminalCapture,
+    TerminalOptions, WindowInfo,
 };
 use std::process::Command;
 
@@ -36,6 +38,17 @@ pub fn args_for_interactive(file: &str) -> Vec<String> {
 pub fn clipboard_script(file_path: &str) -> String {
     let escaped = file_path.replace('\\', "\\\\").replace('"', "\\\"");
     format!("set the clipboard to (read (POSIX file \"{escaped}\") as «class PNGf»)")
+}
+
+/// Scrollback de la fenêtre Terminal.app au premier plan, via AppleScript :
+/// la propriété `history` d'une fenêtre Terminal contient tout le texte
+/// défilé. Sans fenêtre Terminal ouverte, `osascript` échoue avec une erreur
+/// explicite (code de sortie non nul + message sur stderr).
+pub fn args_for_terminal_scrollback() -> Vec<String> {
+    vec![
+        "-e".to_string(),
+        "tell application \"Terminal\" to if (count of its windows) > 0 then get history of front window else error \"aucune fenêtre Terminal.app ouverte\"".to_string(),
+    ]
 }
 
 const LIST_WINDOWS_JXA: &str = r#"
@@ -92,13 +105,13 @@ impl CaptureProvider for MacOsCaptureProvider {
     }
 
     fn capture_full_screen(&self, options: &CaptureOptions) -> CaptureResultT<CaptureResult> {
-        let file = build_capture_file_path(options.output_dir.as_deref(), "ecran")?;
+        // screencapture écrit toujours un PNG (sans perte) ; le JPEG demandé en
+        // option est produit par transcodage (voir `encode::finalize_capture`).
+        let file =
+            build_capture_file_path(options.output_dir.as_deref(), "ecran", OutputFormat::Png)?;
         let args = args_for_full_screen(file.to_str().unwrap_or_default(), options.display_id);
         run_command("screencapture", &args)?;
-        Ok(CaptureResult {
-            file_path: file.to_string_lossy().to_string(),
-            mime_type: CAPTURE_MIME_TYPE.to_string(),
-        })
+        finalize_capture(file, options.format, options.quality)
     }
 
     fn capture_window(
@@ -106,13 +119,11 @@ impl CaptureProvider for MacOsCaptureProvider {
         window_id: u64,
         options: &CaptureOptions,
     ) -> CaptureResultT<CaptureResult> {
-        let file = build_capture_file_path(options.output_dir.as_deref(), "fenetre")?;
+        let file =
+            build_capture_file_path(options.output_dir.as_deref(), "fenetre", OutputFormat::Png)?;
         let args = args_for_window(window_id, file.to_str().unwrap_or_default());
         run_command("screencapture", &args)?;
-        Ok(CaptureResult {
-            file_path: file.to_string_lossy().to_string(),
-            mime_type: CAPTURE_MIME_TYPE.to_string(),
-        })
+        finalize_capture(file, options.format, options.quality)
     }
 
     fn capture_region(
@@ -120,23 +131,22 @@ impl CaptureProvider for MacOsCaptureProvider {
         rect: Rect,
         options: &CaptureOptions,
     ) -> CaptureResultT<CaptureResult> {
-        let file = build_capture_file_path(options.output_dir.as_deref(), "zone")?;
+        let file =
+            build_capture_file_path(options.output_dir.as_deref(), "zone", OutputFormat::Png)?;
         let args = args_for_region(rect, file.to_str().unwrap_or_default());
         run_command("screencapture", &args)?;
-        Ok(CaptureResult {
-            file_path: file.to_string_lossy().to_string(),
-            mime_type: CAPTURE_MIME_TYPE.to_string(),
-        })
+        finalize_capture(file, options.format, options.quality)
     }
 
     fn capture_interactive(&self, options: &CaptureOptions) -> CaptureResultT<CaptureResult> {
-        let file = build_capture_file_path(options.output_dir.as_deref(), "selection")?;
+        let file = build_capture_file_path(
+            options.output_dir.as_deref(),
+            "selection",
+            OutputFormat::Png,
+        )?;
         let args = args_for_interactive(file.to_str().unwrap_or_default());
         run_command("screencapture", &args)?;
-        Ok(CaptureResult {
-            file_path: file.to_string_lossy().to_string(),
-            mime_type: CAPTURE_MIME_TYPE.to_string(),
-        })
+        finalize_capture(file, options.format, options.quality)
     }
 
     fn list_displays(&self) -> CaptureResultT<Vec<DisplayInfo>> {
@@ -205,6 +215,20 @@ impl CaptureProvider for MacOsCaptureProvider {
         )?;
         Ok(())
     }
+
+    fn capture_terminal_text(&self, options: &TerminalOptions) -> CaptureResultT<TerminalCapture> {
+        let stdout = run_command("osascript", &args_for_terminal_scrollback())?;
+        let text = match options.max_lines {
+            Some(max) => last_lines(&stdout, max as usize),
+            None => stdout,
+        };
+        let file = build_output_file_path(options.output_dir.as_deref(), "terminal", "txt")?;
+        std::fs::write(&file, &text).map_err(CaptureError::Io)?;
+        Ok(TerminalCapture {
+            file_path: file.to_string_lossy().to_string(),
+            text,
+        })
+    }
 }
 
 #[cfg(test)]
@@ -265,5 +289,13 @@ mod tests {
             script.contains("POSIX file \"/tmp/a b\\\"c\\\\d.png\""),
             "script: {script}"
         );
+    }
+
+    #[test]
+    fn terminal_scrollback_via_osascript_history() {
+        let args = args_for_terminal_scrollback();
+        assert_eq!(args[0], "-e");
+        assert!(args[1].contains("history"));
+        assert!(args[1].contains("Terminal"));
     }
 }

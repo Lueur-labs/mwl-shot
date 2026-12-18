@@ -105,7 +105,9 @@ cargo tauri build      # app + dmg (macOS)
 
 L'app vit dans la barre de menu (tray). « Capturer l'écran » prend directement une
 capture plein écran, sans overlay plein écran ; les captures par fenêtre ou par zone
-passent par les outils MCP (`capture_window`, `capture_region`).
+passent par les outils MCP (`capture_window`, `capture_region`). La même capture plein
+écran se déclenche aussi par le raccourci global **⌘⇧4** (macOS) / **Ctrl+⇧+4**
+(Windows, Linux), sans ouvrir le menu du tray.
 
 Le bundling est actif (`bundle.active`), ciblé sur `app` + `dmg`, avec le jeu d'icônes
 `crates/capture-app/icons/` (dérivé de `mockups/logo-cadre-noir.svg`). Sorties attendues
@@ -192,6 +194,7 @@ absente ou invalide retombe sur `screen`. Exemple :
 ```bash
 CAPTURE_DEFAULT_MODE=selection cargo tauri dev
 ```
+
 
 ## Roadmap multi-plateforme
 

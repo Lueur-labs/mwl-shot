@@ -17,10 +17,14 @@ use tauri::menu::{CheckItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_global_shortcut::ShortcutState;
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
 
 use updates::{fetch_latest_release, is_newer, ReleaseInfo, Settings};
+
+/// Raccourci global de capture : ⌘⇧4 sur macOS, Ctrl+⇧+4 sur Windows et Linux.
+const RACCOURCI_CAPTURE: &str = "CommandOrControl+Shift+4";
 
 /// i18n léger : fichiers de chaînes embarqués, français par défaut.
 /// La locale est détectée via les variables d'environnement usuelles
@@ -252,6 +256,25 @@ fn list_displays(state: State<'_, AppState>) -> Result<Vec<DisplayInfo>, String>
     state.provider.list_displays().map_err(|e| e.to_string())
 }
 
+/// Déclenche une capture plein écran, comme le raccourci global.
+fn declencher_capture(app: &AppHandle) {
+    if let Some(state) = app.try_state::<AppState>() {
+        let options = options_from_settings(&state);
+        match state.provider.capture_full_screen(&options) {
+            Ok(result) => {
+                eprintln!("capture enregistrée : {}", result.file_path);
+            }
+            Err(e) => {
+                let msg = format!(
+                    "Échec de la capture : {e}\n\nSur macOS, vérifiez que mwl-shot a l'autorisation « Enregistrement d'écran » (Réglages Système → Confidentialité et sécurité)."
+                );
+                eprintln!("{msg}");
+                app.dialog().message(msg);
+            }
+        }
+    }
+}
+
 fn build_menu(
     app: &AppHandle,
     i18n: &i18n::I18n,
@@ -362,6 +385,7 @@ fn build_tray(
 ) -> tauri::Result<()> {
     let menu = build_menu(app, i18n, update)?;
     let i18n = i18n.clone();
+
     TrayIconBuilder::new()
         .icon_templated(tauri::include_image!("icons/tray-template.png"))
         .tooltip("mwl-shot")
@@ -403,6 +427,7 @@ fn build_tray(
                     }
                 }
             }
+
             "quit" => app.exit(0),
             _ => {}
         })
@@ -470,6 +495,17 @@ fn main() {
     let i18n_setup = i18n.clone();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_shortcut(RACCOURCI_CAPTURE)
+                .expect("raccourci global invalide")
+                .with_handler(|app, _shortcut, event| {
+                    if event.state == ShortcutState::Pressed {
+                        declencher_capture(app);
+                    }
+                })
+                .build(),
+        )
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![

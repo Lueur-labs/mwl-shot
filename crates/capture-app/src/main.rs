@@ -406,8 +406,12 @@ fn build_menu(
     let sep_dir = PredefinedMenuItem::separator(app)?;
     let sep_quit = PredefinedMenuItem::separator(app)?;
 
-    let mut items: Vec<&dyn IsMenuItem<tauri::Wry>> =
-        vec![&capture_item, &settings_item, &separator_top, &toggle_updates];
+    let mut items: Vec<&dyn IsMenuItem<tauri::Wry>> = vec![
+        &capture_item,
+        &settings_item,
+        &separator_top,
+        &toggle_updates,
+    ];
     if let Some(item) = &download_item {
         items.push(item);
     }

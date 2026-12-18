@@ -1,9 +1,89 @@
-use crate::output::build_capture_file_path;
+use crate::encode::finalize_capture;
+use crate::output::{build_capture_file_path, build_output_file_path};
 use crate::provider::{CaptureError, CaptureProvider, CaptureResultT};
 use crate::types::{
-    CaptureOptions, CaptureResult, DisplayInfo, Rect, WindowInfo, CAPTURE_MIME_TYPE,
+    last_lines, CaptureOptions, CaptureResult, DisplayInfo, OutputFormat, Rect, TerminalCapture,
+    TerminalOptions, WindowInfo, CAPTURE_MIME_TYPE,
 };
 use std::path::Path;
+use std::process::{Command, Stdio};
+
+/// Programme externe utilisé pour pousser le PNG dans le presse-papiers
+/// selon la session (xclip sous X11, wl-copy sous Wayland).
+fn clipboard_program(session: Session) -> &'static str {
+    match session {
+        Session::X11 => "xclip",
+        Session::Wayland => "wl-copy",
+    }
+}
+
+fn copy_to_clipboard_cmd(session: Session, file_path: &str) -> CaptureResultT<()> {
+    let program = clipboard_program(session);
+    let (args, stdin_file): (Vec<&str>, Option<&str>) = match session {
+        Session::X11 => (
+            vec![
+                "-selection",
+                "clipboard",
+                "-t",
+                CAPTURE_MIME_TYPE,
+                "-i",
+                file_path,
+            ],
+            None,
+        ),
+        Session::Wayland => (vec!["-t", CAPTURE_MIME_TYPE], Some(file_path)),
+    };
+    let mut cmd = Command::new(program);
+    cmd.args(&args);
+    if let Some(path) = stdin_file {
+        cmd.stdin(Stdio::from(
+            std::fs::File::open(path).map_err(CaptureError::Io)?,
+        ));
+    }
+    let output = cmd.output().map_err(CaptureError::Io)?;
+    if !output.status.success() {
+        return Err(CaptureError::CommandFailed {
+            command: program.to_string(),
+            stderr: String::from_utf8_lossy(&output.stderr).trim().to_string(),
+        });
+    }
+    Ok(())
+}
+
+/// Exécute une commande système et renvoie sa sortie standard (texte).
+fn run_command(command: &str, args: &[String]) -> CaptureResultT<String> {
+    let output = std::process::Command::new(command)
+        .args(args)
+        .output()
+        .map_err(CaptureError::Io)?;
+    if !output.status.success() {
+        return Err(CaptureError::CommandFailed {
+            command: command.to_string(),
+            stderr: String::from_utf8_lossy(&output.stderr).trim().to_string(),
+        });
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).to_string())
+}
+
+/// Arguments de `tmux capture-pane -p` : `-S -` capture tout le scrollback,
+/// `-S -N` seulement les N dernières lignes. `-t <pane>` cible le pane
+/// courant (variable `TMUX_PANE`) quand elle est connue.
+pub fn args_for_tmux_capture_pane(max_lines: Option<u32>, pane: Option<&str>) -> Vec<String> {
+    let mut args = vec![
+        "capture-pane".to_string(),
+        "-p".to_string(),
+        "-S".to_string(),
+    ];
+    match max_lines {
+        Some(n) => args.push(format!("-{n}")),
+        None => args.push("-".to_string()),
+    }
+    if let Some(pane) = pane {
+        args.push("-t".to_string());
+        args.push(pane.to_string());
+    }
+    args
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Session {
@@ -79,12 +159,17 @@ fn write_png_rgba(file: &Path, width: u32, height: u32, rgba: &[u8]) -> CaptureR
     Ok(())
 }
 
-fn finish(file: &Path, width: u32, height: u32, rgba: &[u8]) -> CaptureResultT<CaptureResult> {
+fn finish(
+    file: &Path,
+    width: u32,
+    height: u32,
+    rgba: &[u8],
+    options: &CaptureOptions,
+) -> CaptureResultT<CaptureResult> {
+    // Le PNG (sans perte) est toujours écrit d'abord ; le JPEG demandé en option
+    // est produit par transcodage (voir `encode::finalize_capture`).
     write_png_rgba(file, width, height, rgba)?;
-    Ok(CaptureResult {
-        file_path: file.to_string_lossy().to_string(),
-        mime_type: CAPTURE_MIME_TYPE.to_string(),
-    })
+    finalize_capture(file.to_path_buf(), options.format, options.quality)
 }
 
 fn clamp_to_i16(v: i64) -> i16 {
@@ -224,21 +309,23 @@ mod x11_impl {
         let w = clamp_to_u16(width as i64) as u32;
         let h = clamp_to_u16(height as i64) as u32;
         let px = (w as usize) * (h as usize);
-        let bpp = if px > 0 { reply.data.len() / px } else { 4 };
+        let bpp = reply.data.len().checked_div(px).unwrap_or(4);
         Ok((reply.data, w, h, bpp))
     }
 
     pub fn capture_full_screen(options: &CaptureOptions) -> CaptureResultT<CaptureResult> {
-        let file = build_capture_file_path(options.output_dir.as_deref(), "ecran")?;
+        let file =
+            build_capture_file_path(options.output_dir.as_deref(), "ecran", OutputFormat::Png)?;
         let sess = connect()?;
         let mon = pick_monitor(&sess.monitors, options.display_id)?;
         let (data, w, h, bpp) = grab(&sess, mon.x, mon.y, mon.width, mon.height)?;
         let rgba = bgra_to_rgba(&data, bpp);
-        finish(&file, w, h, &rgba)
+        finish(&file, w, h, &rgba, options)
     }
 
     pub fn capture_region(rect: Rect, options: &CaptureOptions) -> CaptureResultT<CaptureResult> {
-        let file = build_capture_file_path(options.output_dir.as_deref(), "zone")?;
+        let file =
+            build_capture_file_path(options.output_dir.as_deref(), "zone", OutputFormat::Png)?;
         let sess = connect()?;
         let mon = sess
             .monitors
@@ -255,14 +342,15 @@ mod x11_impl {
         let _ = mon;
         let (data, w, h, bpp) = grab(&sess, rect.x, rect.y, rect.width, rect.height)?;
         let rgba = bgra_to_rgba(&data, bpp);
-        finish(&file, w, h, &rgba)
+        finish(&file, w, h, &rgba, options)
     }
 
     pub fn capture_window(
         window_id: u64,
         options: &CaptureOptions,
     ) -> CaptureResultT<CaptureResult> {
-        let file = build_capture_file_path(options.output_dir.as_deref(), "fenetre")?;
+        let file =
+            build_capture_file_path(options.output_dir.as_deref(), "fenetre", OutputFormat::Png)?;
         let sess = connect()?;
         let win = window_id as u32;
         let geo = sess
@@ -285,7 +373,7 @@ mod x11_impl {
             geo.height as u32,
         )?;
         let rgba = bgra_to_rgba(&data, bpp);
-        finish(&file, w, h, &rgba)
+        finish(&file, w, h, &rgba, options)
     }
 
     pub fn list_displays() -> CaptureResultT<Vec<DisplayInfo>> {
@@ -510,17 +598,13 @@ mod wayland_impl {
                         }
                     }
                     wl_output::Event::Mode {
-                        flags,
+                        flags: WEnum::Value(m),
                         width,
                         height,
                         ..
-                    } => {
-                        if let WEnum::Value(m) = flags {
-                            if m.contains(wl_output::Mode::Current) {
-                                info.width = width as u32;
-                                info.height = height as u32;
-                            }
-                        }
+                    } if m.contains(wl_output::Mode::Current) => {
+                        info.width = width as u32;
+                        info.height = height as u32;
                     }
                     wl_output::Event::Name { name } => info.name = name,
                     _ => {}
@@ -581,12 +665,7 @@ mod wayland_impl {
     }
 
     fn create_shm_file(size: i64) -> CaptureResultT<std::fs::File> {
-        let fd = unsafe {
-            libc::memfd_create(
-                b"mwl-shot-shm\0".as_ptr() as *const libc::c_char,
-                libc::MFD_CLOEXEC,
-            )
-        };
+        let fd = unsafe { libc::memfd_create(c"mwl-shot-shm".as_ptr(), libc::MFD_CLOEXEC) };
         if fd < 0 {
             return Err(CaptureError::Parse(format!(
                 "memfd_create a échoué : {}",
@@ -687,11 +766,11 @@ mod wayland_impl {
         Ok(WaylandSession { event_queue, state })
     }
 
-    fn pick_output<'a>(
-        outputs: &'a [OutputInfo],
+    fn pick_output(
+        outputs: &[OutputInfo],
         display_id: Option<u32>,
         origin: Option<(i64, i64)>,
-    ) -> CaptureResultT<&'a OutputInfo> {
+    ) -> CaptureResultT<&OutputInfo> {
         if let Some(id) = display_id {
             return outputs
                 .get((id.saturating_sub(1)) as usize)
@@ -782,7 +861,8 @@ mod wayland_impl {
     }
 
     pub fn capture_full_screen(options: &CaptureOptions) -> CaptureResultT<CaptureResult> {
-        let file = build_capture_file_path(options.output_dir.as_deref(), "ecran")?;
+        let file =
+            build_capture_file_path(options.output_dir.as_deref(), "ecran", OutputFormat::Png)?;
         let mut sess = connect()?;
         let idx = {
             let pos = pick_output(&sess.state.outputs, options.display_id, None)?;
@@ -795,11 +875,12 @@ mod wayland_impl {
         let info = sess.state.outputs[idx].clone();
         let (data, w, h, stride) = capture_output(&mut sess, &info)?;
         let rgba = bgra_to_rgba_stride(&data, stride, w, h, 4);
-        finish(&file, w, h, &rgba)
+        finish(&file, w, h, &rgba, options)
     }
 
     pub fn capture_region(rect: Rect, options: &CaptureOptions) -> CaptureResultT<CaptureResult> {
-        let file = build_capture_file_path(options.output_dir.as_deref(), "zone")?;
+        let file =
+            build_capture_file_path(options.output_dir.as_deref(), "zone", OutputFormat::Png)?;
         let mut sess = connect()?;
         let (data, w, h, stride, ox, oy) = {
             let pos = pick_output(&sess.state.outputs, None, Some((rect.x, rect.y)))?;
@@ -821,7 +902,7 @@ mod wayland_impl {
             height: rect.height,
         };
         match crop_rgba(&rgba, w as usize * 4, local, w, h) {
-            Some((px, cw, ch)) => finish(&file, cw, ch, &px),
+            Some((px, cw, ch)) => finish(&file, cw, ch, &px, options),
             None => Err(CaptureError::Parse(
                 "région de capture hors de l'image".to_string(),
             )),
@@ -919,6 +1000,33 @@ impl CaptureProvider for LinuxCaptureProvider {
         }
         Ok(())
     }
+
+    fn copy_to_clipboard(&self, file_path: &str) -> CaptureResultT<()> {
+        copy_to_clipboard_cmd(detect_session(), file_path)
+    }
+
+    fn capture_terminal_text(&self, options: &TerminalOptions) -> CaptureResultT<TerminalCapture> {
+        // Le scrollback d'un terminal se lit dans le multiplexeur : sans tmux,
+        // le buffer du tty d'un autre processus n'est pas accessible.
+        let pane = std::env::var("TMUX_PANE").ok();
+        if std::env::var_os("TMUX").is_none() && pane.is_none() {
+            return Err(CaptureError::Parse(
+                "capture_terminal sur Linux requiert tmux : lancer le serveur depuis un pane tmux (TMUX absent)".to_string(),
+            ));
+        }
+        let args = args_for_tmux_capture_pane(options.max_lines, pane.as_deref());
+        let stdout = run_command("tmux", &args)?;
+        let text = match options.max_lines {
+            Some(max) => last_lines(&stdout, max as usize),
+            None => stdout,
+        };
+        let file = build_output_file_path(options.output_dir.as_deref(), "terminal", "txt")?;
+        std::fs::write(&file, &text).map_err(CaptureError::Io)?;
+        Ok(TerminalCapture {
+            file_path: file.to_string_lossy().to_string(),
+            text,
+        })
+    }
 }
 
 #[cfg(test)]
@@ -931,6 +1039,12 @@ mod tests {
         assert_eq!(session_from_env(Some("x11"), true), Session::X11);
         assert_eq!(session_from_env(None, true), Session::Wayland);
         assert_eq!(session_from_env(None, false), Session::X11);
+    }
+
+    #[test]
+    fn clipboard_program_depends_on_session() {
+        assert_eq!(clipboard_program(Session::X11), "xclip");
+        assert_eq!(clipboard_program(Session::Wayland), "wl-copy");
     }
 
     #[test]
@@ -972,5 +1086,21 @@ mod tests {
             height: 2,
         };
         assert!(crop_rgba(&src, 16, rect, 4, 1).is_none());
+    }
+
+    #[test]
+    fn tmux_capture_pane_tout_le_scrollback() {
+        assert_eq!(
+            args_for_tmux_capture_pane(None, None),
+            vec!["capture-pane", "-p", "-S", "-"]
+        );
+    }
+
+    #[test]
+    fn tmux_capture_pane_limite_et_pane() {
+        assert_eq!(
+            args_for_tmux_capture_pane(Some(50), Some("%3")),
+            vec!["capture-pane", "-p", "-S", "-50", "-t", "%3"]
+        );
     }
 }

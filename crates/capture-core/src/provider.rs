@@ -1,4 +1,6 @@
-use crate::types::{CaptureOptions, CaptureResult, DisplayInfo, Rect, WindowInfo};
+use crate::types::{
+    CaptureOptions, CaptureResult, DisplayInfo, Rect, TerminalCapture, TerminalOptions, WindowInfo,
+};
 use std::error::Error;
 use std::fmt;
 
@@ -46,4 +48,28 @@ pub trait CaptureProvider: Send + Sync {
     fn list_windows(&self) -> CaptureResultT<Vec<WindowInfo>>;
     /// Ouvre un chemin (fichier ou dossier) avec l'application par défaut du système.
     fn open_in_file_manager(&self, path: &std::path::Path) -> CaptureResultT<()>;
+
+    /// Copie le fichier image donné dans le presse-papiers système.
+    ///
+    /// Comportement par défaut : non supporté, en dégradé gracieux (la capture
+    /// reste d'abord un fichier PNG). Chaque plateforme l'implémente via son
+    /// API native, toujours derrière ce trait.
+    fn copy_to_clipboard(&self, file_path: &str) -> CaptureResultT<()> {
+        let _ = file_path;
+        Err(CaptureError::Parse(
+            "copie dans le presse-papiers non supportée sur cette plateforme".to_string(),
+        ))
+    }
+
+    /// Capture le contenu texte (scrollback) du terminal actif.
+    ///
+    /// Implémentation par défaut : erreur explicite. Les plateformes sans
+    /// source de scrollback lisible (ex. Windows, où la console d'un autre
+    /// processus n'est pas lisible via `ReadConsoleOutput` sans attacher sa
+    /// console, ce qui exige des privilèges de debug) gardent ce repli.
+    fn capture_terminal_text(&self, _options: &TerminalOptions) -> CaptureResultT<TerminalCapture> {
+        Err(CaptureError::Parse(
+            "capture_terminal non supportée sur cette plateforme pour le moment".to_string(),
+        ))
+    }
 }

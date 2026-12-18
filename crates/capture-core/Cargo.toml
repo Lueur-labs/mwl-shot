@@ -6,6 +6,8 @@ license.workspace = true
 description = "Cœur métier de capture d'écran multi-plateforme (trait CaptureProvider + providers OS)"
 
 [dependencies]
+jpeg-encoder = "0.7.1"
+png = "0.17"
 serde = { workspace = true }
 serde_json = { workspace = true }
 
@@ -35,5 +37,4 @@ windows-future = "0.3"
 x11rb = { version = "0.14", features = ["randr"] }
 wayland-client = "0.31"
 wayland-protocols-wlr = { version = "0.3", features = ["client"] }
-png = "0.17"
 libc = "0.2"

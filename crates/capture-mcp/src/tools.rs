@@ -1,5 +1,7 @@
 use base64::Engine;
-use capture_core::{CaptureOptions, CaptureProvider, Rect};
+use capture_core::{
+    CaptureOptions, CaptureProvider, OutputFormat, Rect, TerminalOptions, CAPTURE_MIME_TYPE,
+};
 use serde_json::{json, Value};
 use std::fs;
 
@@ -13,12 +15,14 @@ pub fn tool_defs() -> Vec<ToolDef> {
     vec![
         ToolDef {
             name: "capture_screen",
-            description: "Capture l'écran complet (ou un écran donné) et renvoie l'image PNG.",
+            description: "Capture l'écran complet (ou un écran donné) et renvoie l'image (PNG par défaut, JPEG en option).",
             input_schema: json!({
                 "type": "object",
                 "properties": {
                     "display": { "type": "integer", "minimum": 1, "description": "Identifiant d'écran (voir list_displays), écran principal par défaut" },
-                    "outputDir": { "type": "string", "description": "Dossier de sortie (défaut : ~/Pictures/Captures-MCP)" }
+                    "outputDir": { "type": "string", "description": "Dossier de sortie (défaut : ~/Pictures/Captures-MCP)" },
+                    "format": { "type": "string", "enum": ["png", "jpeg"], "description": "Format de sortie (défaut : png, sans perte)" },
+                    "quality": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Qualité JPEG 1-100 (défaut : 80) ; ignorée si format=png" }
                 },
                 "additionalProperties": false
             }),
@@ -30,7 +34,9 @@ pub fn tool_defs() -> Vec<ToolDef> {
                 "type": "object",
                 "properties": {
                     "windowId": { "type": "integer", "description": "Identifiant de la fenêtre (voir list_windows)" },
-                    "outputDir": { "type": "string" }
+                    "outputDir": { "type": "string" },
+                    "format": { "type": "string", "enum": ["png", "jpeg"], "description": "Format de sortie (défaut : png, sans perte)" },
+                    "quality": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Qualité JPEG 1-100 (défaut : 80) ; ignorée si format=png" }
                 },
                 "required": ["windowId"],
                 "additionalProperties": false
@@ -46,7 +52,9 @@ pub fn tool_defs() -> Vec<ToolDef> {
                     "y": { "type": "integer" },
                     "width": { "type": "integer", "minimum": 1 },
                     "height": { "type": "integer", "minimum": 1 },
-                    "outputDir": { "type": "string" }
+                    "outputDir": { "type": "string" },
+                    "format": { "type": "string", "enum": ["png", "jpeg"], "description": "Format de sortie (défaut : png, sans perte)" },
+                    "quality": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Qualité JPEG 1-100 (défaut : 80) ; ignorée si format=png" }
                 },
                 "required": ["x", "y", "width", "height"],
                 "additionalProperties": false
@@ -58,7 +66,21 @@ pub fn tool_defs() -> Vec<ToolDef> {
             input_schema: json!({
                 "type": "object",
                 "properties": {
-                    "outputDir": { "type": "string" }
+                    "outputDir": { "type": "string" },
+                    "format": { "type": "string", "enum": ["png", "jpeg"], "description": "Format de sortie (défaut : png, sans perte)" },
+                    "quality": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Qualité JPEG 1-100 (défaut : 80) ; ignorée si format=png" }
+                },
+                "additionalProperties": false
+            }),
+        },
+        ToolDef {
+            name: "capture_terminal",
+            description: "Renvoie le contenu texte (scrollback) du terminal actif, bien plus léger qu'une image PNG.",
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "maxLines": { "type": "integer", "minimum": 1, "description": "Nombre maximal de lignes renvoyées (fin du scrollback)" },
+                    "outputDir": { "type": "string", "description": "Dossier de sortie (défaut : ~/Pictures/Captures-MCP)" }
                 },
                 "additionalProperties": false
             }),
@@ -72,6 +94,17 @@ pub fn tool_defs() -> Vec<ToolDef> {
             name: "list_displays",
             description: "Liste les écrans disponibles avec leurs identifiants (pour capture_screen).",
             input_schema: json!({ "type": "object", "properties": {} }),
+        },
+        ToolDef {
+            name: "last_capture",
+            description: "Renvoie la dernière capture enregistrée (chemin + image PNG), pour reprendre là où l'on s'est arrêté.",
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "outputDir": { "type": "string", "description": "Dossier de sortie (défaut : ~/Pictures/Captures-MCP)" }
+                },
+                "additionalProperties": false
+            }),
         },
     ]
 }
@@ -90,6 +123,15 @@ fn image_result(file_path: &str, mime_type: &str, label: &str) -> Value {
         }),
         Err(e) => error_result(&format!("lecture de {file_path} impossible : {e}")),
     }
+}
+
+fn text_result(file_path: &str, text: &str, label: &str) -> Value {
+    json!({
+        "content": [
+            { "type": "text", "text": text },
+            { "type": "text", "text": format!("{label} : {file_path}") }
+        ]
+    })
 }
 
 fn get_str(args: &Value, key: &str) -> Option<String> {
@@ -113,9 +155,23 @@ pub fn call_tool(provider: &dyn CaptureProvider, name: &str, args: &Value) -> Va
         &Value::Object(Default::default())
     };
     let output_dir = get_str(args, "outputDir");
+    let format = match get_str(args, "format").as_deref() {
+        None => OutputFormat::default(),
+        Some(s) => match OutputFormat::parse(s) {
+            Some(f) => f,
+            None => return error_result("format inconnu : attendu \"png\" ou \"jpeg\""),
+        },
+    };
+    let quality = match get_u64(args, "quality") {
+        None => None,
+        Some(q) if (1..=100).contains(&q) => Some(q as u8),
+        Some(_) => return error_result("quality invalide : entier attendu entre 1 et 100"),
+    };
     let options = CaptureOptions {
         output_dir,
         display_id: get_u64(args, "display").map(|v| v as u32),
+        format,
+        quality,
     };
 
     match name {
@@ -158,6 +214,19 @@ pub fn call_tool(provider: &dyn CaptureProvider, name: &str, args: &Value) -> Va
             ),
             Err(e) => error_result(&e.to_string()),
         },
+        "capture_terminal" => {
+            let terminal_options = TerminalOptions {
+                output_dir: get_str(args, "outputDir"),
+                max_lines: args
+                    .get("maxLines")
+                    .and_then(|v| v.as_u64())
+                    .and_then(|v| u32::try_from(v).ok()),
+            };
+            match provider.capture_terminal_text(&terminal_options) {
+                Ok(r) => text_result(&r.file_path, &r.text, "Scrollback du terminal enregistré"),
+                Err(e) => error_result(&e.to_string()),
+            }
+        }
         "list_windows" => match provider.list_windows() {
             Ok(windows) => {
                 json!({ "content": [{ "type": "text", "text": serde_json::to_string_pretty(&windows).unwrap_or_default() }] })
@@ -170,6 +239,20 @@ pub fn call_tool(provider: &dyn CaptureProvider, name: &str, args: &Value) -> Va
             }
             Err(e) => error_result(&e.to_string()),
         },
+        "last_capture" => {
+            match capture_core::output::last_capture_path(options.output_dir.as_deref()) {
+                Ok(Some(path)) => {
+                    let path = path.to_string_lossy().to_string();
+                    image_result(&path, CAPTURE_MIME_TYPE, "Dernière capture")
+                }
+                Ok(None) => {
+                    let dir =
+                        capture_core::output::resolve_output_dir(options.output_dir.as_deref());
+                    error_result(&format!("aucune capture trouvée dans {}", dir.display()))
+                }
+                Err(e) => error_result(&format!("lecture du dossier de sortie impossible : {e}")),
+            }
+        }
         other => error_result(&format!("outil inconnu : {other}")),
     }
 }
@@ -178,7 +261,7 @@ pub fn call_tool(provider: &dyn CaptureProvider, name: &str, args: &Value) -> Va
 mod tests {
     use super::*;
     use capture_core::provider::CaptureError;
-    use capture_core::{CaptureResult, DisplayInfo, WindowInfo};
+    use capture_core::{last_lines, CaptureResult, DisplayInfo, TerminalCapture, WindowInfo};
 
     const PNG_1PX: &[u8] = &[
         0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44,
@@ -192,13 +275,16 @@ mod tests {
         fn platform(&self) -> &'static str {
             "fake"
         }
-        fn capture_full_screen(&self, _o: &CaptureOptions) -> Result<CaptureResult, CaptureError> {
-            let path =
-                std::env::temp_dir().join(format!("capture-mcp-test-{}.png", std::process::id()));
+        fn capture_full_screen(&self, o: &CaptureOptions) -> Result<CaptureResult, CaptureError> {
+            let path = std::env::temp_dir().join(format!(
+                "capture-mcp-test-{}.{}",
+                std::process::id(),
+                o.format.extension()
+            ));
             std::fs::write(&path, PNG_1PX).unwrap();
             Ok(CaptureResult {
                 file_path: path.to_string_lossy().to_string(),
-                mime_type: "image/png".into(),
+                mime_type: o.format.mime_type().into(),
             })
         }
         fn capture_window(
@@ -240,10 +326,24 @@ mod tests {
                 },
             }])
         }
+        fn capture_terminal_text(
+            &self,
+            o: &TerminalOptions,
+        ) -> Result<TerminalCapture, CaptureError> {
+            let brut = "$ cargo test\ntest result: ok\n$ ";
+            let text = match o.max_lines {
+                Some(m) => last_lines(brut, m as usize),
+                None => brut.to_string(),
+            };
+            Ok(TerminalCapture {
+                file_path: "/tmp/capture-terminal-test.txt".into(),
+                text,
+            })
+        }
     }
 
     #[test]
-    fn six_tools_are_defined() {
+    fn seven_tools_are_defined() {
         let names: Vec<&str> = tool_defs().iter().map(|t| t.name).collect();
         assert_eq!(
             names,
@@ -252,8 +352,10 @@ mod tests {
                 "capture_window",
                 "capture_region",
                 "capture_interactive",
+                "capture_terminal",
                 "list_windows",
-                "list_displays"
+                "list_displays",
+                "last_capture"
             ]
         );
     }
@@ -269,6 +371,59 @@ mod tests {
             .decode(content[0]["data"].as_str().unwrap())
             .unwrap();
         assert_eq!(bytes, PNG_1PX);
+    }
+
+    #[test]
+    fn capture_screen_format_jpeg_returns_jpeg_mime() {
+        let res = call_tool(
+            &FakeProvider,
+            "capture_screen",
+            &json!({ "format": "jpeg", "quality": 70 }),
+        );
+        assert_ne!(res.get("isError"), Some(&json!(true)));
+        assert_eq!(res["content"][0]["mimeType"], "image/jpeg");
+    }
+
+    #[test]
+    fn invalid_format_is_an_error() {
+        let res = call_tool(&FakeProvider, "capture_screen", &json!({ "format": "gif" }));
+        assert_eq!(res["isError"], true);
+        assert!(res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("format inconnu"));
+    }
+
+    #[test]
+    fn out_of_range_quality_is_an_error() {
+        let res = call_tool(
+            &FakeProvider,
+            "capture_screen",
+            &json!({ "format": "jpeg", "quality": 0 }),
+        );
+        assert_eq!(res["isError"], true);
+        assert!(res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("quality"));
+    }
+
+    #[test]
+    fn capture_tools_expose_format_and_quality() {
+        const IMAGE_CAPTURE_TOOLS: [&str; 4] = [
+            "capture_screen",
+            "capture_window",
+            "capture_region",
+            "capture_interactive",
+        ];
+        for t in tool_defs() {
+            if IMAGE_CAPTURE_TOOLS.contains(&t.name) {
+                let props = t.input_schema["properties"].as_object().unwrap();
+                assert!(props.contains_key("format"), "{} sans format", t.name);
+                assert!(props.contains_key("quality"), "{} sans quality", t.name);
+                assert_eq!(props["format"]["enum"], json!(["png", "jpeg"]));
+            }
+        }
     }
 
     #[test]
@@ -303,5 +458,58 @@ mod tests {
     fn unknown_tool_is_an_error() {
         let res = call_tool(&FakeProvider, "nope", &json!({}));
         assert_eq!(res["isError"], true);
+    }
+
+    #[test]
+    fn capture_terminal_returns_text_content() {
+        let res = call_tool(&FakeProvider, "capture_terminal", &json!({}));
+        assert_ne!(res.get("isError"), Some(&json!(true)));
+        let content = res["content"].as_array().unwrap();
+        assert_eq!(content[0]["type"], "text");
+        assert!(content[0]["text"].as_str().unwrap().contains("cargo test"));
+        assert!(content[1]["text"].as_str().unwrap().contains(".txt"));
+    }
+
+    #[test]
+    fn capture_terminal_honore_max_lines() {
+        let res = call_tool(&FakeProvider, "capture_terminal", &json!({ "maxLines": 1 }));
+        let text = res["content"][0]["text"].as_str().unwrap();
+        assert_eq!(text, "$ ");
+    }
+
+    #[test]
+    fn last_capture_returns_most_recent_image() {
+        let tmp = std::env::temp_dir().join(format!("capture-mcp-last-{}", std::process::id()));
+        std::fs::create_dir_all(&tmp).unwrap();
+        std::fs::write(tmp.join("capture-a-20200101-000000.png"), PNG_1PX).unwrap();
+        let newest = tmp.join("capture-b-20260101-000000.png");
+        std::fs::write(&newest, PNG_1PX).unwrap();
+        let res = call_tool(
+            &FakeProvider,
+            "last_capture",
+            &json!({ "outputDir": tmp.to_str().unwrap() }),
+        );
+        assert_ne!(res.get("isError"), Some(&json!(true)));
+        let content = res["content"].as_array().unwrap();
+        assert_eq!(content[0]["type"], "image");
+        assert_eq!(content[0]["mimeType"], "image/png");
+        assert!(content[1]["text"].as_str().unwrap().contains("capture-b-"));
+        std::fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn last_capture_without_any_capture_is_an_error() {
+        let tmp =
+            std::env::temp_dir().join(format!("capture-mcp-last-empty-{}", std::process::id()));
+        let res = call_tool(
+            &FakeProvider,
+            "last_capture",
+            &json!({ "outputDir": tmp.to_str().unwrap() }),
+        );
+        assert_eq!(res["isError"], true);
+        assert!(res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("aucune capture"));
     }
 }

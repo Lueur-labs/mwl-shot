@@ -10,6 +10,9 @@ on:
       - '.github/workflows/installer-windows.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
   REPO_URL: https://github.com/Lueur-labs/mwl-shot.git
 

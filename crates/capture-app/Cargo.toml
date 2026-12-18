@@ -13,6 +13,11 @@ capture-core = { path = "../capture-core" }
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-global-shortcut = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-opener = "2"
+# Vérification des releases GitHub au lancement (app uniquement, jamais le serveur MCP) :
+# ureq + rustls ≈ 1 Mo sur un binaire Tauri de plusieurs Mo ; le serveur MCP reste sans réseau.
+ureq = { version = "2", default-features = false, features = ["tls", "json"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 base64 = { workspace = true }

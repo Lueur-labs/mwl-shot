@@ -1,4 +1,4 @@
-# 0003 — Raccourci clavier global dans l'app Tauri via `tauri-plugin-global-shortcut`
+# 0007 — Raccourci clavier global dans l'app Tauri via `tauri-plugin-global-shortcut`
 
 - Statut : accepté
 - Date : 2026-12-17

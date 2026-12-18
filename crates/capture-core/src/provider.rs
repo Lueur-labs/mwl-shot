@@ -1,4 +1,6 @@
-use crate::types::{CaptureOptions, CaptureResult, DisplayInfo, Rect, WindowInfo};
+use crate::types::{
+    CaptureOptions, CaptureResult, DisplayInfo, Rect, TerminalCapture, TerminalOptions, WindowInfo,
+};
 use std::error::Error;
 use std::fmt;
 
@@ -44,4 +46,15 @@ pub trait CaptureProvider: Send + Sync {
     fn capture_interactive(&self, options: &CaptureOptions) -> CaptureResultT<CaptureResult>;
     fn list_displays(&self) -> CaptureResultT<Vec<DisplayInfo>>;
     fn list_windows(&self) -> CaptureResultT<Vec<WindowInfo>>;
+    /// Capture le contenu texte (scrollback) du terminal actif.
+    ///
+    /// Implémentation par défaut : erreur explicite. Les plateformes sans
+    /// source de scrollback lisible (ex. Windows, où la console d'un autre
+    /// processus n'est pas lisible via `ReadConsoleOutput` sans attacher sa
+    /// console, ce qui exige des privilèges de debug) gardent ce repli.
+    fn capture_terminal_text(&self, _options: &TerminalOptions) -> CaptureResultT<TerminalCapture> {
+        Err(CaptureError::Parse(
+            "capture_terminal non supportée sur cette plateforme pour le moment".to_string(),
+        ))
+    }
 }

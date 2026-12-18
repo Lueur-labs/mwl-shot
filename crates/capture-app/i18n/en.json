@@ -1,5 +1,7 @@
 {
   "tray.capture": "Capture screen",
+  "tray.capture_window": "Capture the active window",
+  "tray.capture_selection": "Capture a selection",
   "tray.quit": "Quit",
   "tray.settings": "Settings…",
   "tray.check_updates": "Check for updates",

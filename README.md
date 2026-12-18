@@ -171,6 +171,25 @@ récente existe, une notification l'annonce et le menu du tray propose « Télé
 « Vérifier les mises à jour » du tray ; le réglage est persisté dans `settings.json`, dans le
 dossier de configuration de l'app.
 
+### Mode de capture par défaut (application)
+
+L'action « Capturer » de la barre de menu lance par défaut une capture plein écran.
+La variable d'environnement `CAPTURE_DEFAULT_MODE` choisit le mode lancé, pour ne pas
+rechoisir à chaque capture :
+
+| Valeur | Mode lancé |
+| --- | --- |
+| `screen` (défaut) | Écran complet |
+| `window` | Fenêtre au premier plan |
+| `selection` | Sélection interactive d'une zone |
+
+Les formes françaises (`écran`, `fenêtre`, `sélection`) sont aussi acceptées ; une valeur
+absente ou invalide retombe sur `screen`. Exemple :
+
+```bash
+CAPTURE_DEFAULT_MODE=selection cargo tauri dev
+```
+
 ## Roadmap multi-plateforme
 
 Le trait `CaptureProvider` isole toute la logique spécifique à l'OS :

@@ -1,5 +1,7 @@
 {
   "tray.capture": "Capturer l'écran",
+  "tray.capture_window": "Capturer la fenêtre au premier plan",
+  "tray.capture_selection": "Capturer une sélection",
   "tray.quit": "Quitter",
   "tray.settings": "Réglages…",
   "tray.check_updates": "Vérifier les mises à jour",

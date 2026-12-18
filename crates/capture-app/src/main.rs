@@ -4,7 +4,11 @@ mod updates;
 
 use base64::Engine;
 use capture_core::output::default_output_dir;
-use capture_core::{provider_for, CaptureOptions, CaptureProvider, DisplayInfo, Rect, WindowInfo};
+use capture_core::provider::CaptureError;
+use capture_core::{
+    provider_for, resolve_default_mode, CaptureMode, CaptureOptions, CaptureProvider,
+    CaptureResult, DisplayInfo, Rect, WindowInfo,
+};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
@@ -75,6 +79,30 @@ struct AppState {
     settings_path: PathBuf,
     settings: Arc<Mutex<Settings>>,
     update: Arc<Mutex<Option<ReleaseInfo>>>,
+    default_mode: CaptureMode,
+}
+
+/// Lance le mode de capture par défaut sur le provider.
+///
+/// Le mode « fenêtre » capture la fenêtre au premier plan : `list_windows`
+/// renvoie les fenêtres de l'avant vers l'arrière, la première est donc
+/// la fenêtre active.
+fn capture_with_mode(
+    provider: &dyn CaptureProvider,
+    mode: CaptureMode,
+    options: &CaptureOptions,
+) -> Result<CaptureResult, CaptureError> {
+    match mode {
+        CaptureMode::Screen => provider.capture_full_screen(options),
+        CaptureMode::Selection => provider.capture_interactive(options),
+        CaptureMode::Window => {
+            let windows = provider.list_windows()?;
+            match windows.first() {
+                Some(window) => provider.capture_window(window.id, options),
+                None => Err(CaptureError::Parse("aucune fenêtre visible".to_string())),
+            }
+        }
+    }
 }
 
 /// Réglages de l'application, persistés dans un fichier JSON lisible.
@@ -233,8 +261,16 @@ fn build_menu(
         .try_state::<AppState>()
         .and_then(|state| state.settings.lock().ok().map(|s| s.check_updates))
         .unwrap_or(true);
-    let capture_item =
-        MenuItem::with_id(app, "capture", i18n.t("tray.capture"), true, None::<&str>)?;
+    let default_mode = app
+        .try_state::<AppState>()
+        .map(|state| state.default_mode)
+        .unwrap_or_default();
+    let capture_key = match default_mode {
+        CaptureMode::Screen => "tray.capture",
+        CaptureMode::Window => "tray.capture_window",
+        CaptureMode::Selection => "tray.capture_selection",
+    };
+    let capture_item = MenuItem::with_id(app, "capture", i18n.t(capture_key), true, None::<&str>)?;
     let settings_item =
         MenuItem::with_id(app, "settings", i18n.t("tray.settings"), true, None::<&str>)?;
     let separator_top = PredefinedMenuItem::separator(app)?;
@@ -334,7 +370,7 @@ fn build_tray(
             "capture" => {
                 if let Some(state) = app.try_state::<AppState>() {
                     let options = options_from_settings(&state);
-                    match state.provider.capture_full_screen(&options) {
+                    match capture_with_mode(state.provider.as_ref(), state.default_mode, &options) {
                         Ok(result) => {
                             eprintln!(
                                 "{}",
@@ -429,6 +465,7 @@ fn main() {
             std::process::exit(1);
         }
     };
+    let default_mode = resolve_default_mode();
 
     let i18n_setup = i18n.clone();
     tauri::Builder::default()
@@ -464,6 +501,7 @@ fn main() {
                 settings_path,
                 settings,
                 update: Arc::new(Mutex::new(None)),
+                default_mode,
             });
             build_tray(&handle, &i18n_setup, None)?;
             spawn_update_check(handle);

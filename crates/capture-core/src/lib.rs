@@ -16,5 +16,5 @@ pub use prefs::{resolve_default_mode, CaptureMode, CAPTURE_DEFAULT_MODE_ENV};
 pub use provider::CaptureProvider;
 pub use types::{
     last_lines, CaptureOptions, CaptureResult, DisplayInfo, OutputFormat, Rect, TerminalCapture,
-    TerminalOptions, WindowInfo,
+    TerminalOptions, WindowInfo, CAPTURE_MIME_TYPE,
 };

@@ -1,5 +1,7 @@
 use base64::Engine;
-use capture_core::{CaptureOptions, CaptureProvider, OutputFormat, Rect, TerminalOptions};
+use capture_core::{
+    CaptureOptions, CaptureProvider, OutputFormat, Rect, TerminalOptions, CAPTURE_MIME_TYPE,
+};
 use serde_json::{json, Value};
 use std::fs;
 
@@ -92,6 +94,17 @@ pub fn tool_defs() -> Vec<ToolDef> {
             name: "list_displays",
             description: "Liste les écrans disponibles avec leurs identifiants (pour capture_screen).",
             input_schema: json!({ "type": "object", "properties": {} }),
+        },
+        ToolDef {
+            name: "last_capture",
+            description: "Renvoie la dernière capture enregistrée (chemin + image PNG), pour reprendre là où l'on s'est arrêté.",
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "outputDir": { "type": "string", "description": "Dossier de sortie (défaut : ~/Pictures/Captures-MCP)" }
+                },
+                "additionalProperties": false
+            }),
         },
     ]
 }
@@ -226,6 +239,20 @@ pub fn call_tool(provider: &dyn CaptureProvider, name: &str, args: &Value) -> Va
             }
             Err(e) => error_result(&e.to_string()),
         },
+        "last_capture" => {
+            match capture_core::output::last_capture_path(options.output_dir.as_deref()) {
+                Ok(Some(path)) => {
+                    let path = path.to_string_lossy().to_string();
+                    image_result(&path, CAPTURE_MIME_TYPE, "Dernière capture")
+                }
+                Ok(None) => {
+                    let dir =
+                        capture_core::output::resolve_output_dir(options.output_dir.as_deref());
+                    error_result(&format!("aucune capture trouvée dans {}", dir.display()))
+                }
+                Err(e) => error_result(&format!("lecture du dossier de sortie impossible : {e}")),
+            }
+        }
         other => error_result(&format!("outil inconnu : {other}")),
     }
 }
@@ -327,7 +354,8 @@ mod tests {
                 "capture_interactive",
                 "capture_terminal",
                 "list_windows",
-                "list_displays"
+                "list_displays",
+                "last_capture"
             ]
         );
     }
@@ -447,5 +475,41 @@ mod tests {
         let res = call_tool(&FakeProvider, "capture_terminal", &json!({ "maxLines": 1 }));
         let text = res["content"][0]["text"].as_str().unwrap();
         assert_eq!(text, "$ ");
+    }
+
+    #[test]
+    fn last_capture_returns_most_recent_image() {
+        let tmp = std::env::temp_dir().join(format!("capture-mcp-last-{}", std::process::id()));
+        std::fs::create_dir_all(&tmp).unwrap();
+        std::fs::write(tmp.join("capture-a-20200101-000000.png"), PNG_1PX).unwrap();
+        let newest = tmp.join("capture-b-20260101-000000.png");
+        std::fs::write(&newest, PNG_1PX).unwrap();
+        let res = call_tool(
+            &FakeProvider,
+            "last_capture",
+            &json!({ "outputDir": tmp.to_str().unwrap() }),
+        );
+        assert_ne!(res.get("isError"), Some(&json!(true)));
+        let content = res["content"].as_array().unwrap();
+        assert_eq!(content[0]["type"], "image");
+        assert_eq!(content[0]["mimeType"], "image/png");
+        assert!(content[1]["text"].as_str().unwrap().contains("capture-b-"));
+        std::fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn last_capture_without_any_capture_is_an_error() {
+        let tmp =
+            std::env::temp_dir().join(format!("capture-mcp-last-empty-{}", std::process::id()));
+        let res = call_tool(
+            &FakeProvider,
+            "last_capture",
+            &json!({ "outputDir": tmp.to_str().unwrap() }),
+        );
+        assert_eq!(res["isError"], true);
+        assert!(res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("aucune capture"));
     }
 }

@@ -37,7 +37,7 @@ Trois convictions :
   Les captures restent sur votre machine (`~/Pictures/Captures-MCP/`), en PNG sans perte.
   L'[audit de non-réversibilité du floutage](docs/audit-floutage-non-reversibilite.md)
   consigne l'état du masquage et les règles à suivre si un floutage est ajouté un jour.
-- **Connecté aux IA.** Le serveur MCP expose 6 outils utilisables par Claude Desktop,
+- **Connecté aux IA.** Le serveur MCP expose 8 outils utilisables par Claude Desktop,
   Hermès ou tout client MCP : l'IA déclenche la capture et reçoit l'image directement
   en base64, sans passer par un service externe.
 
@@ -63,7 +63,7 @@ Configuration pour Claude Desktop
 Le serveur parle **JSON-RPC 2.0 sur stdio** (un message par ligne) : aucune dépendance
 Node, aucun port ouvert, aucun accès réseau.
 
-### Les 7 outils exposés
+### Les 8 outils exposés
 
 | Outil | Description |
 | --- | --- |
@@ -74,6 +74,7 @@ Node, aucun port ouvert, aucun accès réseau.
 | `capture_terminal` | Renvoie le scrollback du terminal actif en **texte brut** (bien plus léger qu'une image) |
 | `list_windows` | Liste les fenêtres visibles avec leurs identifiants |
 | `list_displays` | Liste les écrans disponibles |
+| `last_capture` | Renvoie la dernière capture enregistrée (chemin + image PNG), pour reprendre là où l'on s'est arrêté |
 
 Chaque capture renvoie l'image en contenu MCP (`image/png`, **base64**) **et**
 l'enregistre en local dans `~/Pictures/Captures-MCP/` (surchargeable via `outputDir`
@@ -82,7 +83,9 @@ texte brut du terminal en contenu MCP (`text`) et l'enregistre dans un fichier `
 au même endroit (`maxLines` limite le nombre de lignes renvoyées, fin du scrollback).
 Sur macOS, le scrollback est lu via `osascript` (Terminal.app) ; sur Linux, via
 `tmux capture-pane` quand le serveur tourne dans un pane tmux ; ailleurs, l'outil
-renvoie une erreur explicite.
+renvoie une erreur explicite. `last_capture` relit ce dossier pour renvoyer la capture
+la plus récente (chemin + image PNG), utile pour reprendre une session là où elle
+s'est arrêtée ; si aucune capture n'y figure, l'outil renvoie une erreur explicite.
 
 Par défaut, le format de sortie est le **PNG sans perte** (`image/png`). Les quatre outils
 de capture acceptent deux paramètres optionnels : `format` (`png` ou `jpeg`) et `quality`
@@ -149,7 +152,7 @@ crates/
 - `crates/capture-core/src/provider.rs` : trait `CaptureProvider`, seule frontière avec l'OS.
 - `crates/capture-core/src/platform.rs` : `provider_for()`, unique point d'enregistrement des plateformes.
 - `crates/capture-mcp/src/server.rs` : boucle JSON-RPC 2.0 sur stdio.
-- `crates/capture-mcp/src/tools.rs` : les sept outils et leurs handlers.
+- `crates/capture-mcp/src/tools.rs` : les huit outils et leurs handlers.
 
 ## Prérequis
 

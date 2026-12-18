@@ -31,7 +31,10 @@ mod i18n {
         }
 
         pub fn t(&self, key: &str) -> String {
-            self.strings.get(key).cloned().unwrap_or_else(|| key.to_string())
+            self.strings
+                .get(key)
+                .cloned()
+                .unwrap_or_else(|| key.to_string())
         }
 
         /// Traduit la clé puis remplace chaque `{param}` par sa valeur.
@@ -137,7 +140,10 @@ fn build_tray(app: &AppHandle, i18n: &i18n::I18n) -> tauri::Result<()> {
         .on_menu_event(move |app, event| match event.id().as_ref() {
             "capture" => {
                 if let Some(state) = app.try_state::<AppState>() {
-                    match state.provider.capture_full_screen(&CaptureOptions::default()) {
+                    match state
+                        .provider
+                        .capture_full_screen(&CaptureOptions::default())
+                    {
                         Ok(result) => {
                             eprintln!(
                                 "{}",

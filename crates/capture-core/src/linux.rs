@@ -224,7 +224,7 @@ mod x11_impl {
         let w = clamp_to_u16(width as i64) as u32;
         let h = clamp_to_u16(height as i64) as u32;
         let px = (w as usize) * (h as usize);
-        let bpp = if px > 0 { reply.data.len() / px } else { 4 };
+        let bpp = reply.data.len().checked_div(px).unwrap_or(4);
         Ok((reply.data, w, h, bpp))
     }
 
@@ -510,17 +510,13 @@ mod wayland_impl {
                         }
                     }
                     wl_output::Event::Mode {
-                        flags,
+                        flags: WEnum::Value(m),
                         width,
                         height,
                         ..
-                    } => {
-                        if let WEnum::Value(m) = flags {
-                            if m.contains(wl_output::Mode::Current) {
-                                info.width = width as u32;
-                                info.height = height as u32;
-                            }
-                        }
+                    } if m.contains(wl_output::Mode::Current) => {
+                        info.width = width as u32;
+                        info.height = height as u32;
                     }
                     wl_output::Event::Name { name } => info.name = name,
                     _ => {}
@@ -581,12 +577,7 @@ mod wayland_impl {
     }
 
     fn create_shm_file(size: i64) -> CaptureResultT<std::fs::File> {
-        let fd = unsafe {
-            libc::memfd_create(
-                b"mwl-shot-shm\0".as_ptr() as *const libc::c_char,
-                libc::MFD_CLOEXEC,
-            )
-        };
+        let fd = unsafe { libc::memfd_create(c"mwl-shot-shm".as_ptr(), libc::MFD_CLOEXEC) };
         if fd < 0 {
             return Err(CaptureError::Parse(format!(
                 "memfd_create a échoué : {}",
@@ -687,11 +678,11 @@ mod wayland_impl {
         Ok(WaylandSession { event_queue, state })
     }
 
-    fn pick_output<'a>(
-        outputs: &'a [OutputInfo],
+    fn pick_output(
+        outputs: &[OutputInfo],
         display_id: Option<u32>,
         origin: Option<(i64, i64)>,
-    ) -> CaptureResultT<&'a OutputInfo> {
+    ) -> CaptureResultT<&OutputInfo> {
         if let Some(id) = display_id {
             return outputs
                 .get((id.saturating_sub(1)) as usize)

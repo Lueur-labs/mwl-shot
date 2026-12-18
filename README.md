@@ -4,6 +4,8 @@
 
 # mwl-shot
 
+🇬🇧 This document is in French — read the [English version](README.en.md).
+
 **Capture d'écran 100 % locale, pour les humains et pour les IA.**
 Une app de barre de menu (Tauri) + un serveur **MCP** (Model Context Protocol) en **Rust**,
 conçus pour rester minuscules et ne jamais rien envoyer sur le réseau.

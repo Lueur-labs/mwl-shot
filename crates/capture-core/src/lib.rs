@@ -1,3 +1,4 @@
+pub mod encode;
 pub mod output;
 pub mod platform;
 pub mod provider;
@@ -12,6 +13,6 @@ pub mod windows;
 pub use platform::{provider_for, ProviderError, SUPPORTED_PLATFORMS};
 pub use provider::CaptureProvider;
 pub use types::{
-    last_lines, CaptureOptions, CaptureResult, DisplayInfo, Rect, TerminalCapture, TerminalOptions,
-    WindowInfo,
+    last_lines, CaptureOptions, CaptureResult, DisplayInfo, OutputFormat, Rect, TerminalCapture,
+    TerminalOptions, WindowInfo,
 };

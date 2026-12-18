@@ -1,5 +1,5 @@
 use base64::Engine;
-use capture_core::{CaptureOptions, CaptureProvider, Rect, TerminalOptions};
+use capture_core::{CaptureOptions, CaptureProvider, OutputFormat, Rect, TerminalOptions};
 use serde_json::{json, Value};
 use std::fs;
 
@@ -13,12 +13,14 @@ pub fn tool_defs() -> Vec<ToolDef> {
     vec![
         ToolDef {
             name: "capture_screen",
-            description: "Capture l'écran complet (ou un écran donné) et renvoie l'image PNG.",
+            description: "Capture l'écran complet (ou un écran donné) et renvoie l'image (PNG par défaut, JPEG en option).",
             input_schema: json!({
                 "type": "object",
                 "properties": {
                     "display": { "type": "integer", "minimum": 1, "description": "Identifiant d'écran (voir list_displays), écran principal par défaut" },
-                    "outputDir": { "type": "string", "description": "Dossier de sortie (défaut : ~/Pictures/Captures-MCP)" }
+                    "outputDir": { "type": "string", "description": "Dossier de sortie (défaut : ~/Pictures/Captures-MCP)" },
+                    "format": { "type": "string", "enum": ["png", "jpeg"], "description": "Format de sortie (défaut : png, sans perte)" },
+                    "quality": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Qualité JPEG 1-100 (défaut : 80) ; ignorée si format=png" }
                 },
                 "additionalProperties": false
             }),
@@ -30,7 +32,9 @@ pub fn tool_defs() -> Vec<ToolDef> {
                 "type": "object",
                 "properties": {
                     "windowId": { "type": "integer", "description": "Identifiant de la fenêtre (voir list_windows)" },
-                    "outputDir": { "type": "string" }
+                    "outputDir": { "type": "string" },
+                    "format": { "type": "string", "enum": ["png", "jpeg"], "description": "Format de sortie (défaut : png, sans perte)" },
+                    "quality": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Qualité JPEG 1-100 (défaut : 80) ; ignorée si format=png" }
                 },
                 "required": ["windowId"],
                 "additionalProperties": false
@@ -46,7 +50,9 @@ pub fn tool_defs() -> Vec<ToolDef> {
                     "y": { "type": "integer" },
                     "width": { "type": "integer", "minimum": 1 },
                     "height": { "type": "integer", "minimum": 1 },
-                    "outputDir": { "type": "string" }
+                    "outputDir": { "type": "string" },
+                    "format": { "type": "string", "enum": ["png", "jpeg"], "description": "Format de sortie (défaut : png, sans perte)" },
+                    "quality": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Qualité JPEG 1-100 (défaut : 80) ; ignorée si format=png" }
                 },
                 "required": ["x", "y", "width", "height"],
                 "additionalProperties": false
@@ -58,7 +64,9 @@ pub fn tool_defs() -> Vec<ToolDef> {
             input_schema: json!({
                 "type": "object",
                 "properties": {
-                    "outputDir": { "type": "string" }
+                    "outputDir": { "type": "string" },
+                    "format": { "type": "string", "enum": ["png", "jpeg"], "description": "Format de sortie (défaut : png, sans perte)" },
+                    "quality": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Qualité JPEG 1-100 (défaut : 80) ; ignorée si format=png" }
                 },
                 "additionalProperties": false
             }),
@@ -134,9 +142,23 @@ pub fn call_tool(provider: &dyn CaptureProvider, name: &str, args: &Value) -> Va
         &Value::Object(Default::default())
     };
     let output_dir = get_str(args, "outputDir");
+    let format = match get_str(args, "format").as_deref() {
+        None => OutputFormat::default(),
+        Some(s) => match OutputFormat::parse(s) {
+            Some(f) => f,
+            None => return error_result("format inconnu : attendu \"png\" ou \"jpeg\""),
+        },
+    };
+    let quality = match get_u64(args, "quality") {
+        None => None,
+        Some(q) if (1..=100).contains(&q) => Some(q as u8),
+        Some(_) => return error_result("quality invalide : entier attendu entre 1 et 100"),
+    };
     let options = CaptureOptions {
         output_dir,
         display_id: get_u64(args, "display").map(|v| v as u32),
+        format,
+        quality,
     };
 
     match name {
@@ -226,13 +248,16 @@ mod tests {
         fn platform(&self) -> &'static str {
             "fake"
         }
-        fn capture_full_screen(&self, _o: &CaptureOptions) -> Result<CaptureResult, CaptureError> {
-            let path =
-                std::env::temp_dir().join(format!("capture-mcp-test-{}.png", std::process::id()));
+        fn capture_full_screen(&self, o: &CaptureOptions) -> Result<CaptureResult, CaptureError> {
+            let path = std::env::temp_dir().join(format!(
+                "capture-mcp-test-{}.{}",
+                std::process::id(),
+                o.format.extension()
+            ));
             std::fs::write(&path, PNG_1PX).unwrap();
             Ok(CaptureResult {
                 file_path: path.to_string_lossy().to_string(),
-                mime_type: "image/png".into(),
+                mime_type: o.format.mime_type().into(),
             })
         }
         fn capture_window(
@@ -318,6 +343,59 @@ mod tests {
             .decode(content[0]["data"].as_str().unwrap())
             .unwrap();
         assert_eq!(bytes, PNG_1PX);
+    }
+
+    #[test]
+    fn capture_screen_format_jpeg_returns_jpeg_mime() {
+        let res = call_tool(
+            &FakeProvider,
+            "capture_screen",
+            &json!({ "format": "jpeg", "quality": 70 }),
+        );
+        assert_ne!(res.get("isError"), Some(&json!(true)));
+        assert_eq!(res["content"][0]["mimeType"], "image/jpeg");
+    }
+
+    #[test]
+    fn invalid_format_is_an_error() {
+        let res = call_tool(&FakeProvider, "capture_screen", &json!({ "format": "gif" }));
+        assert_eq!(res["isError"], true);
+        assert!(res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("format inconnu"));
+    }
+
+    #[test]
+    fn out_of_range_quality_is_an_error() {
+        let res = call_tool(
+            &FakeProvider,
+            "capture_screen",
+            &json!({ "format": "jpeg", "quality": 0 }),
+        );
+        assert_eq!(res["isError"], true);
+        assert!(res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("quality"));
+    }
+
+    #[test]
+    fn capture_tools_expose_format_and_quality() {
+        const IMAGE_CAPTURE_TOOLS: [&str; 4] = [
+            "capture_screen",
+            "capture_window",
+            "capture_region",
+            "capture_interactive",
+        ];
+        for t in tool_defs() {
+            if IMAGE_CAPTURE_TOOLS.contains(&t.name) {
+                let props = t.input_schema["properties"].as_object().unwrap();
+                assert!(props.contains_key("format"), "{} sans format", t.name);
+                assert!(props.contains_key("quality"), "{} sans quality", t.name);
+                assert_eq!(props["format"]["enum"], json!(["png", "jpeg"]));
+            }
+        }
     }
 
     #[test]

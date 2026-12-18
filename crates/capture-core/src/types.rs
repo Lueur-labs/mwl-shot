@@ -29,7 +29,58 @@ pub struct WindowInfo {
 pub struct CaptureOptions {
     pub output_dir: Option<String>,
     pub display_id: Option<u32>,
+    pub format: OutputFormat,
+    pub quality: Option<u8>,
 }
+
+impl CaptureOptions {
+    /// Qualité JPEG effective : bornée à 1..=100, `DEFAULT_JPEG_QUALITY` si absente.
+    pub fn jpeg_quality(&self) -> u8 {
+        self.quality.unwrap_or(DEFAULT_JPEG_QUALITY).clamp(1, 100)
+    }
+}
+
+/// Format de sortie d'une capture.
+///
+/// `Png` reste le défaut et le seul format sans perte : la capture écrite sur
+/// disque est bit-à-bit identique à ce que l'OS a produit (voir
+/// `docs/audit-floutage-non-reversibilite.md`). `Jpeg` est une option explicite,
+/// avec perte et qualité réglable, pour garder les fichiers légers quand le contenu
+/// n'exige pas la non-réversibilité.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum OutputFormat {
+    #[default]
+    Png,
+    Jpeg,
+}
+
+impl OutputFormat {
+    /// Parse un format demandé par un client MCP (`png`, `jpeg` ou `jpg`).
+    pub fn parse(s: &str) -> Option<Self> {
+        match s.to_ascii_lowercase().as_str() {
+            "png" => Some(Self::Png),
+            "jpeg" | "jpg" => Some(Self::Jpeg),
+            _ => None,
+        }
+    }
+
+    pub fn extension(&self) -> &'static str {
+        match self {
+            Self::Png => "png",
+            Self::Jpeg => "jpg",
+        }
+    }
+
+    pub fn mime_type(&self) -> &'static str {
+        match self {
+            Self::Png => "image/png",
+            Self::Jpeg => "image/jpeg",
+        }
+    }
+}
+
+/// Qualité JPEG appliquée quand `format = jpeg` et qu'aucune qualité n'est fournie.
+pub const DEFAULT_JPEG_QUALITY: u8 = 80;
 
 #[derive(Debug, Clone)]
 pub struct CaptureResult {
@@ -67,7 +118,7 @@ pub fn last_lines(text: &str, max: usize) -> String {
     }
 }
 
-/// Type MIME unique produit par tous les providers de capture.
+/// Type MIME du format de sortie par défaut.
 ///
 /// PNG est un format sans perte : la capture écrite sur disque est bit-à-bit
 /// identique à ce que l'OS a produit. Aucune étape de post-traitement
@@ -75,7 +126,8 @@ pub fn last_lines(text: &str, max: usize) -> String {
 /// donc aucune information d'écran ne peut être « récupérée » après coup
 /// depuis une zone censée être masquée — il n'existe tout simplement aucune
 /// zone masquée. Toute évolution vers un masquage devra rester irréversible
-/// (voir `docs/audit-floutage-non-reversibilite.md`).
+/// (voir `docs/audit-floutage-non-reversibilite.md`). Le JPEG, avec perte, n'est
+/// proposé qu'en option explicite (`OutputFormat::Jpeg`).
 pub const CAPTURE_MIME_TYPE: &str = "image/png";
 
 #[cfg(test)]
@@ -84,10 +136,48 @@ mod tests {
 
     #[test]
     fn capture_mime_is_lossless_png() {
-        // Garde-fou : le format de sortie doit rester un PNG (sans perte).
+        // Garde-fou : le format de sortie par défaut doit rester un PNG (sans perte).
         // Un format avec perte introduirait une transformation des pixels
         // et donc un risque de réversibilité d'un éventuel masquage.
         assert_eq!(CAPTURE_MIME_TYPE, "image/png");
+        assert_eq!(OutputFormat::default(), OutputFormat::Png);
+        assert_eq!(OutputFormat::default().mime_type(), CAPTURE_MIME_TYPE);
+    }
+
+    #[test]
+    fn output_format_parse() {
+        assert_eq!(OutputFormat::parse("png"), Some(OutputFormat::Png));
+        assert_eq!(OutputFormat::parse("JPEG"), Some(OutputFormat::Jpeg));
+        assert_eq!(OutputFormat::parse("jpg"), Some(OutputFormat::Jpeg));
+        assert_eq!(OutputFormat::parse("gif"), None);
+    }
+
+    #[test]
+    fn output_format_extension_and_mime() {
+        assert_eq!(OutputFormat::Png.extension(), "png");
+        assert_eq!(OutputFormat::Jpeg.extension(), "jpg");
+        assert_eq!(OutputFormat::Jpeg.mime_type(), "image/jpeg");
+    }
+
+    #[test]
+    fn jpeg_quality_is_clamped_and_defaulted() {
+        let o = CaptureOptions::default();
+        assert_eq!(o.jpeg_quality(), DEFAULT_JPEG_QUALITY);
+        let o = CaptureOptions {
+            quality: Some(0),
+            ..Default::default()
+        };
+        assert_eq!(o.jpeg_quality(), 1);
+        let o = CaptureOptions {
+            quality: Some(250),
+            ..Default::default()
+        };
+        assert_eq!(o.jpeg_quality(), 100);
+        let o = CaptureOptions {
+            quality: Some(42),
+            ..Default::default()
+        };
+        assert_eq!(o.jpeg_quality(), 42);
     }
 
     #[test]

@@ -13,6 +13,9 @@ allow = [
     "CDLA-Permissive-2.0",
     "GPL-3.0-only",
     "ISC",
+    # IJG : licence permissive de type MIT (attribution requise, sans endossement),
+    # utilisée par la crate jpeg-encoder (encodeur JPEG pur Rust, voir docs/adr/0003-format-sortie-configurable.md).
+    "IJG",
     "MIT",
     "MIT-0",
     "MPL-2.0",

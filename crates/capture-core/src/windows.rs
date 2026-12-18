@@ -1,8 +1,7 @@
+use crate::encode::finalize_capture;
 use crate::output::build_capture_file_path;
 use crate::provider::{CaptureError, CaptureProvider, CaptureResultT};
-use crate::types::{
-    CaptureOptions, CaptureResult, DisplayInfo, Rect, WindowInfo, CAPTURE_MIME_TYPE,
-};
+use crate::types::{CaptureOptions, CaptureResult, DisplayInfo, OutputFormat, Rect, WindowInfo};
 use std::sync::mpsc;
 use std::time::Duration;
 use windows::core::{factory, Interface, Ref, BOOL, HSTRING};
@@ -282,6 +281,7 @@ impl WindowsCaptureProvider {
         item: &GraphicsCaptureItem,
         crop: Option<Rect>,
         file: &std::path::Path,
+        options: &CaptureOptions,
     ) -> CaptureResultT<CaptureResult> {
         com_init();
         let result = (|| {
@@ -298,11 +298,10 @@ impl WindowsCaptureProvider {
                 }
                 None => bitmap,
             };
+            // Le PNG (sans perte) est toujours écrit d'abord ; le JPEG demandé en
+            // option est produit par transcodage (voir `encode::finalize_capture`).
             save_png(&final_bitmap, file)?;
-            Ok(CaptureResult {
-                file_path: file.to_string_lossy().to_string(),
-                mime_type: CAPTURE_MIME_TYPE.to_string(),
-            })
+            finalize_capture(file.to_path_buf(), options.format, options.quality)
         })();
         com_uninit();
         result
@@ -327,7 +326,8 @@ impl CaptureProvider for WindowsCaptureProvider {
     }
 
     fn capture_full_screen(&self, options: &CaptureOptions) -> CaptureResultT<CaptureResult> {
-        let file = build_capture_file_path(options.output_dir.as_deref(), "ecran")?;
+        let file =
+            build_capture_file_path(options.output_dir.as_deref(), "ecran", OutputFormat::Png)?;
         let monitors = enum_monitors()?;
         let target = match options.display_id {
             Some(id) => monitors
@@ -340,7 +340,7 @@ impl CaptureProvider for WindowsCaptureProvider {
                 .ok_or_else(|| CaptureError::Parse("aucun écran détecté".to_string()))?,
         };
         let item = Self::item_for_monitor(target.hmon)?;
-        self.capture_item(&item, None, &file)
+        self.capture_item(&item, None, &file, options)
     }
 
     fn capture_window(
@@ -348,7 +348,8 @@ impl CaptureProvider for WindowsCaptureProvider {
         window_id: u64,
         options: &CaptureOptions,
     ) -> CaptureResultT<CaptureResult> {
-        let file = build_capture_file_path(options.output_dir.as_deref(), "fenetre")?;
+        let file =
+            build_capture_file_path(options.output_dir.as_deref(), "fenetre", OutputFormat::Png)?;
         let hwnd = HWND(window_id as usize as *mut std::ffi::c_void);
         unsafe {
             if !IsWindow(Some(hwnd)).as_bool() {
@@ -358,7 +359,7 @@ impl CaptureProvider for WindowsCaptureProvider {
             }
         }
         let item = Self::item_for_window(hwnd)?;
-        self.capture_item(&item, None, &file)
+        self.capture_item(&item, None, &file, options)
     }
 
     fn capture_region(
@@ -366,7 +367,8 @@ impl CaptureProvider for WindowsCaptureProvider {
         rect: Rect,
         options: &CaptureOptions,
     ) -> CaptureResultT<CaptureResult> {
-        let file = build_capture_file_path(options.output_dir.as_deref(), "zone")?;
+        let file =
+            build_capture_file_path(options.output_dir.as_deref(), "zone", OutputFormat::Png)?;
         let monitors = enum_monitors()?;
         let mon = monitors
             .iter()
@@ -386,7 +388,7 @@ impl CaptureProvider for WindowsCaptureProvider {
             height: rect.height,
         };
         let item = Self::item_for_monitor(mon.hmon)?;
-        self.capture_item(&item, Some(crop), &file)
+        self.capture_item(&item, Some(crop), &file, options)
     }
 
     fn capture_interactive(&self, _options: &CaptureOptions) -> CaptureResultT<CaptureResult> {

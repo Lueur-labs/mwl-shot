@@ -11,6 +11,58 @@ use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::DialogExt;
 
+/// i18n léger : fichiers de chaînes embarqués, français par défaut.
+/// La locale est détectée via les variables d'environnement usuelles
+/// (LC_ALL, puis LC_CTYPE, puis LANG) ; toute valeur non « en » retombe sur le français.
+mod i18n {
+    use std::collections::HashMap;
+
+    #[derive(Clone)]
+    pub struct I18n {
+        strings: HashMap<String, String>,
+    }
+
+    impl I18n {
+        pub fn load() -> Self {
+            let raw = if detect_locale().starts_with("en") {
+                include_str!("../i18n/en.json")
+            } else {
+                include_str!("../i18n/fr.json")
+            };
+            let strings = serde_json::from_str(raw).expect("fichier de traductions invalide");
+            I18n { strings }
+        }
+
+        pub fn t(&self, key: &str) -> String {
+            self.strings
+                .get(key)
+                .cloned()
+                .unwrap_or_else(|| key.to_string())
+        }
+
+        /// Traduit la clé puis remplace chaque `{param}` par sa valeur.
+        pub fn tf(&self, key: &str, params: &[(&str, String)]) -> String {
+            let mut out = self.t(key);
+            for (name, value) in params {
+                out = out.replace(&format!("{{{name}}}"), value);
+            }
+            out
+        }
+    }
+
+    fn detect_locale() -> String {
+        for var in ["LC_ALL", "LC_CTYPE", "LANG"] {
+            if let Ok(value) = std::env::var(var) {
+                let lang = value.split(['.', '@']).next().unwrap_or("");
+                if !lang.is_empty() {
+                    return lang.to_lowercase();
+                }
+            }
+        }
+        "fr".to_string()
+    }
+}
+
 struct AppState {
     provider: Box<dyn CaptureProvider>,
     settings_path: PathBuf,
@@ -149,7 +201,7 @@ fn list_displays(state: State<'_, AppState>) -> Result<Vec<DisplayInfo>, String>
 
 /// Ouvre (ou réactive) la fenêtre de réglages : un panneau unique et plat,
 /// sans menus imbriqués, qui regroupe dossier, format et raccourci.
-fn open_settings_window(app: &AppHandle) {
+fn open_settings_window(app: &AppHandle, i18n: &i18n::I18n) {
     if let Some(window) = app.get_webview_window("settings") {
         let _ = window.show();
         let _ = window.unminimize();
@@ -157,39 +209,44 @@ fn open_settings_window(app: &AppHandle) {
         return;
     }
     let _ = WebviewWindowBuilder::new(app, "settings", WebviewUrl::App("index.html".into()))
-        .title("Réglages")
+        .title(i18n.t("settings.title"))
         .inner_size(460.0, 380.0)
         .resizable(false)
         .build();
 }
 
-fn build_tray(app: &AppHandle) -> tauri::Result<()> {
-    let capture_item = MenuItem::with_id(app, "capture", "Capturer l'écran", true, None::<&str>)?;
-    let settings_item = MenuItem::with_id(app, "settings", "Réglages…", true, None::<&str>)?;
-    let quit_item = MenuItem::with_id(app, "quit", "Quitter", true, None::<&str>)?;
+fn build_tray(app: &AppHandle, i18n: &i18n::I18n) -> tauri::Result<()> {
+    let capture_item =
+        MenuItem::with_id(app, "capture", i18n.t("tray.capture"), true, None::<&str>)?;
+    let settings_item =
+        MenuItem::with_id(app, "settings", i18n.t("tray.settings"), true, None::<&str>)?;
+    let quit_item = MenuItem::with_id(app, "quit", i18n.t("tray.quit"), true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&capture_item, &settings_item, &quit_item])?;
+    let i18n = i18n.clone();
     TrayIconBuilder::new()
         .icon_templated(tauri::include_image!("icons/tray-template.png"))
         .tooltip("mwl-shot")
         .menu(&menu)
-        .on_menu_event(|app, event| match event.id().as_ref() {
+        .on_menu_event(move |app, event| match event.id().as_ref() {
             "capture" => {
                 if let Some(state) = app.try_state::<AppState>() {
-                    match state.provider.capture_full_screen(&options_from_settings(&state)) {
+                    let options = options_from_settings(&state);
+                    match state.provider.capture_full_screen(&options) {
                         Ok(result) => {
-                            eprintln!("capture enregistrée : {}", result.file_path);
+                            eprintln!(
+                                "{}",
+                                i18n.tf("capture.saved", &[("path", result.file_path.clone())])
+                            );
                         }
                         Err(e) => {
-                            let msg = format!(
-                                "Échec de la capture : {e}\n\nSur macOS, vérifiez que mwl-shot a l'autorisation « Enregistrement d'écran » (Réglages Système → Confidentialité et sécurité)."
-                            );
+                            let msg = i18n.tf("capture.error", &[("error", e.to_string())]);
                             eprintln!("{msg}");
                             app.dialog().message(msg);
                         }
                     }
                 }
             }
-            "settings" => open_settings_window(app),
+            "settings" => open_settings_window(app, &i18n),
             "quit" => app.exit(0),
             _ => {}
         })
@@ -198,6 +255,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
 }
 
 fn main() {
+    let i18n = i18n::I18n::load();
     let provider = match provider_for(std::env::consts::OS) {
         Ok(p) => p,
         Err(e) => {
@@ -206,6 +264,7 @@ fn main() {
         }
     };
 
+    let i18n_setup = i18n.clone();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
@@ -218,7 +277,7 @@ fn main() {
             list_windows,
             list_displays
         ])
-        .setup(|app| {
+        .setup(move |app| {
             let settings_path = app
                 .path()
                 .app_config_dir()
@@ -228,9 +287,9 @@ fn main() {
                 provider,
                 settings_path,
             });
-            build_tray(app.handle())?;
+            build_tray(app.handle(), &i18n_setup)?;
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("erreur au lancement de l'application");
+        .expect(&i18n.t("app.launch_error"));
 }

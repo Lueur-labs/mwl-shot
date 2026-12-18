@@ -2,7 +2,45 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <title>mwl-shot</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Réglages — mwl-shot</title>
+    <link rel="stylesheet" href="style.css" />
   </head>
-  <body></body>
+  <body>
+    <main class="panel">
+      <h1>Réglages</h1>
+      <p class="lead">Tous les réglages de l'application, réunis dans ce seul panneau.</p>
+      <form id="settings-form">
+        <section class="row">
+          <label for="output-dir">Dossier de sortie</label>
+          <div class="field">
+            <input id="output-dir" name="output_dir" type="text" autocomplete="off" />
+            <button type="button" id="browse">Parcourir…</button>
+          </div>
+          <p class="hint" id="output-dir-hint"></p>
+        </section>
+        <section class="row">
+          <label for="format">Format</label>
+          <div class="field">
+            <select id="format" name="format" disabled>
+              <option value="png">PNG (sans perte)</option>
+            </select>
+          </div>
+          <p class="hint">PNG est le seul format proposé : aucune perte, aucune recompression.</p>
+        </section>
+        <section class="row">
+          <label for="shortcut">Raccourci clavier</label>
+          <div class="field">
+            <input id="shortcut" name="shortcut" type="text" autocomplete="off" placeholder="ex. ⇧⌘4" />
+          </div>
+          <p class="hint">Raccourci affiché pour la capture depuis la barre de menu.</p>
+        </section>
+        <div class="actions">
+          <button type="submit" id="save">Enregistrer</button>
+          <span id="status" role="status"></span>
+        </div>
+      </form>
+    </main>
+    <script src="app.js"></script>
+  </body>
 </html>

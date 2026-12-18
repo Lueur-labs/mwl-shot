@@ -1,4 +1,4 @@
-# 0003 — Nouvel outil MCP `capture_terminal` : le scrollback du terminal en texte
+# 0005 — Nouvel outil MCP `capture_terminal` : le scrollback du terminal en texte
 
 - Statut : accepté
 - Date : 2026-12-17

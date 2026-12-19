@@ -20,7 +20,7 @@ jobs:
       - name: Checkout (dépôt au format sha256)
         run: |
           git init --object-format=sha256 .
-          git fetch --depth=1 "$REPO_URL" "${{ github.event.pull_request.head.sha || github.sha }}"
+          git fetch --depth=1 "$REPO_URL" "${{ github.ref }}"
           git checkout FETCH_HEAD
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -51,8 +51,8 @@ jobs:
         shell: bash
         run: |
           git init --object-format=sha256 .
-          git fetch --depth=1 "$REPO_URL" "${{ github.event.pull_request.head.sha || github.sha }}"
-          git checkout "${{ github.event.pull_request.head.sha || github.sha }}"
+          git fetch --depth=1 "$REPO_URL" "${{ github.ref }}"
+          git checkout FETCH_HEAD
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Build des tests (sans les exécuter)
@@ -86,7 +86,7 @@ jobs:
       - name: Checkout (dépôt au format sha256)
         run: |
           git init --object-format=sha256 .
-          git fetch --depth=1 "$REPO_URL" "${{ github.event.pull_request.head.sha || github.sha }}"
+          git fetch --depth=1 "$REPO_URL" "${{ github.ref }}"
           git checkout FETCH_HEAD
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
@@ -120,7 +120,7 @@ jobs:
       - name: Checkout (dépôt au format sha256)
         run: |
           git init --object-format=sha256 .
-          git fetch --depth=1 "$REPO_URL" "${{ github.event.pull_request.head.sha || github.sha }}"
+          git fetch --depth=1 "$REPO_URL" "${{ github.ref }}"
           git checkout FETCH_HEAD
       - name: Vérifier que Cargo.toml (workspace) et tauri.conf.json ont la même version
         run: |

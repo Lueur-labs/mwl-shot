@@ -370,7 +370,13 @@ mod tests {
             let path = std::env::temp_dir().join(format!(
                 "capture-mcp-test-{}-{}.{}",
                 std::process::id(),
-                std::thread::current().name().unwrap_or("test"),
+                // Nettoie le nom du thread : sur Windows, "tools::tests::foo"
+                // contient "::" interdit dans les noms de fichiers (erreur 123).
+                std::thread::current()
+                    .name()
+                    .unwrap_or("test")
+                    .replace("::", "__")
+                    .replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], "_"),
                 o.format.extension()
             ));
             std::fs::write(&path, PNG_1PX).unwrap();

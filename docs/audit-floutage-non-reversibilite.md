@@ -58,3 +58,14 @@ Cet audit couvre le code de ce dépôt à la date du commit qui l'introduit. Il
 ne couvre pas les captures déjà produites avant l'existence d'un éventuel
 floutage, ni les traitements effectués hors de mwl-shot (éditeur d'image,
 client IA, etc.).
+
+## Mise à jour : un masquage irréversible existe désormais
+
+Depuis l'ADR 0008, les quatre outils de capture image acceptent un paramètre
+`masks` (zones `{x, y, width, height, mode}`, mode `pixelate` ou `black`),
+implémenté dans `crates/capture-core/src/mask.rs` et appliqué dans
+`encode::finalize_capture` **avant** toute sortie (fichier, base64 MCP,
+presse-papiers). Il respecte les règles ci-dessus : pixelisation par blocs de
+16 px (jamais de flou seul), noir opaque, aucun paramètre reconstructible
+stocké, et tests de non-réversibilité dans `mask.rs` (deux images dont seule la
+zone masquée diffère produisent des pixels identiques dans la zone).

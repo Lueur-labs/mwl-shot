@@ -102,6 +102,29 @@ of returned lines, end of the scrollback). On macOS, the scrollback is read via
 `osascript` (Terminal.app); on Linux, via `tmux capture-pane` when the server runs in a
 tmux pane; elsewhere, the tool returns an explicit error.
 
+### Irreversible masking of regions
+
+The four image capture tools (`capture_screen`, `capture_window`, `capture_region`,
+`capture_interactive`) accept an optional `masks` parameter: an array of regions
+`{x, y, width, height, mode}`, in pixels of the captured image (origin at the top left).
+Two modes: `pixelate` (irreversible mosaic in 16 px blocks, each block reduced to its
+average color) and `black` (opaque black).
+
+Masking is applied **before any output**: the written file, the base64 MCP return and the
+clipboard copy all derive from the same already-masked file. **No original pixel of a
+masked region is kept**, and no parameter allowing to reconstruct them is stored (see
+`docs/audit-floutage-non-reversibilite.md` and ADR 0008). Regions are clamped to the image
+bounds; a region outside the image is ignored.
+
+```json
+{
+  "masks": [
+    { "x": 100, "y": 200, "width": 300, "height": 80, "mode": "pixelate" },
+    { "x": 0, "y": 0, "width": 200, "height": 40, "mode": "black" }
+  ]
+}
+```
+
 ## Running the app (Tauri UI)
 
 ```bash

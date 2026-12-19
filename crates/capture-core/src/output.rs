@@ -230,14 +230,16 @@ mod tests {
         static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
         let _guard = ENV_LOCK.lock().unwrap();
 
-        env::set_var("CAPTURE_OUTPUT_DIR", "/tmp/capture-env-test");
+        // Chemin relatif cross-platform (évite les /tmp Unix-only sur Windows)
+        let env_val = "capture-env-test-relatif";
+        env::set_var("CAPTURE_OUTPUT_DIR", env_val);
         assert_eq!(
             resolve_output_dir(None),
-            PathBuf::from("/tmp/capture-env-test")
+            PathBuf::from(env_val)
         );
         assert_eq!(
-            resolve_output_dir(Some("/tmp/explicit")),
-            PathBuf::from("/tmp/explicit")
+            resolve_output_dir(Some("capture-explicit-relatif")),
+            PathBuf::from("capture-explicit-relatif")
         );
         env::remove_var("CAPTURE_OUTPUT_DIR");
     }

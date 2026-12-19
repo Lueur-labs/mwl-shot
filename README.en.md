@@ -102,6 +102,20 @@ of returned lines, end of the scrollback). On macOS, the scrollback is read via
 `osascript` (Terminal.app); on Linux, via `tmux capture-pane` when the server runs in a
 tmux pane; elsewhere, the tool returns an explicit error.
 
+## Real demo (20 to 30 seconds)
+
+```bash
+./scripts/demo_mcp_capture.sh          # on macOS, requires the "Screen Recording" permission
+```
+
+Produces `demo/demo-mcp-capture.mov`: a **real screen recording** (not a mockup) of 20 to 30 s
+showing, in order: a capture triggered from an MCP client (the JSON-RPC
+`initialize` → `tools/list` → `tools/call capture_screen` exchange over stdio, as an AI would
+do), the screen capture itself, the returned image (base64-decoded, then opened), and its local
+save in `~/Pictures/Captures-MCP/` (listed, then opened in Finder).
+The [`demo.yml`](.github/workflows/demo.yml) workflow (manual dispatch or `v*` tag) replays this
+demo on a macOS runner and publishes the video as the `demo-mcp-ci` artifact.
+
 ## Running the app (Tauri UI)
 
 ```bash

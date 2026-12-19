@@ -96,6 +96,20 @@ de capture acceptent deux paramètres optionnels : `format` (`png` ou `jpeg`) et
 enregistrée en `.jpg` (fichier plus léger, compression avec perte) et renvoyée en
 `image/jpeg`.
 
+## Démo réelle (20 à 30 secondes)
+
+```bash
+./scripts/demo_mcp_capture.sh          # sur macOS, autorisation « Enregistrement d'écran » requise
+```
+
+Produit `demo/demo-mcp-capture.mov` : une **vraie vidéo d'écran** (pas une maquette) de 20 à
+30 s qui montre, dans l'ordre : le déclenchement d'une capture depuis un client MCP (échange
+JSON-RPC `initialize` → `tools/list` → `tools/call capture_screen` sur stdio, comme le ferait une
+IA), la capture de l'écran, l'image renvoyée en base64 décodée puis ouverte, et son
+enregistrement local dans `~/Pictures/Captures-MCP/` (listé, puis ouvert dans le Finder).
+Le workflow [`demo.yml`](.github/workflows/demo.yml) (lancement manuel ou tag `v*`) rejoue cette
+démo sur un runner macOS et publie la vidéo en artifact `demo-mcp-ci`.
+
 ## Lancer l'application (UI Tauri)
 
 ```bash

@@ -57,14 +57,16 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Build des tests (sans les exécuter)
         run: cargo test --no-run 2>&1 | Tee-Object -FilePath build-tests.log
-      - name: Tests unitaires (Windows)
+      - name: Tests unitaires (Windows) — verbose, tous les tests même après échec
         run: |
-          cargo test 2>&1 | Tee-Object -FilePath test-output.log
-          if ($LASTEXITCODE -ne 0) {
-            Write-Host "=== TESTS EN ÉCHEC ==="
-            Select-String -Path test-output.log -Pattern "FAILED|panicked|assertion" | ForEach-Object { Write-Host $_.Line }
-            exit $LASTEXITCODE
+          cargo test -- --test-threads=1 --nocapture 2>&1 | Tee-Object -FilePath test-output.log
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            Write-Host "=== RÉSUMÉ DES ÉCHECS ==="
+            Select-String -Path test-output.log -Pattern "FAILED|panicked|assertion|error\[" | ForEach-Object { Write-Host $_.Line }
+            Write-Host "=== tests failed: voir test-output.log (artifact) ==="
           }
+          exit $code
       - name: Upload des logs de test en artifact
         if: failure()
         uses: actions/upload-artifact@v4

@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Variante A — Minimaliste — mwl-shot</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: #f6f8fa;
+    color: #1f2328;
+    line-height: 1.6;
+  }
+  /* ===== Barre de navigation GitHub simulée ===== */
+  .gh-navbar {
+    background: #24292f;
+    color: #fff;
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 14px;
+  }
+  .gh-navbar .logo { font-size: 24px; }
+  .gh-navbar input {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    color: #fff;
+    padding: 5px 12px;
+    font-size: 13px;
+    width: 280px;
+  }
+  .gh-navbar .nav-links { display: flex; gap: 16px; margin-left: auto; }
+  .gh-navbar .nav-links span { opacity: 0.8; cursor: pointer; }
+  .gh-navbar .avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+  }
+
+  /* ===== En-tête du dépôt ===== */
+  .repo-header {
+    background: #fff;
+    border-bottom: 1px solid #d1d9e0;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 18px;
+  }
+  .repo-header .owner { color: #0969da; }
+  .repo-header .slash { color: #59636e; }
+  .repo-header .name { color: #0969da; font-weight: 600; }
+  .repo-header .badge-public {
+    border: 1px solid #d1d9e0;
+    border-radius: 20px;
+    padding: 1px 10px;
+    font-size: 12px;
+    color: #59636e;
+  }
+  .repo-header .actions { margin-left: auto; display: flex; gap: 8px; }
+  .repo-header .btn {
+    background: #f6f8fa;
+    border: 1px solid #d1d9e0;
+    border-radius: 6px;
+    padding: 5px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    color: #1f2328;
+  }
+
+  /* ===== Onglets ===== */
+  .tabs {
+    background: #fff;
+    border-bottom: 1px solid #d1d9e0;
+    padding: 0 24px;
+    display: flex;
+    gap: 4px;
+    font-size: 14px;
+  }
+  .tabs .tab {
+    padding: 10px 16px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    color: #59636e;
+  }
+  .tabs .tab.active {
+    border-bottom-color: #fd8c73;
+    font-weight: 600;
+    color: #1f2328;
+  }
+
+  /* ===== Contenu README ===== */
+  .readme-container {
+    max-width: 900px;
+    margin: 24px auto;
+    background: #fff;
+    border: 1px solid #d1d9e0;
+    border-radius: 8px;
+    padding: 40px 48px;
+  }
+
+  /* ===== Hero ===== */
+  .hero { text-align: center; margin-bottom: 32px; }
+  .hero .logo-circle {
+    width: 100px; height: 100px;
+    margin: 0 auto 16px;
+    background: #1f2328;
+    border-radius: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+  }
+  .hero h1 {
+    font-size: 32px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: -0.5px;
+  }
+  .hero .tagline {
+    font-size: 18px;
+    color: #59636e;
+    margin-bottom: 20px;
+  }
+  .hero .lang-switch {
+    font-size: 13px;
+    color: #0969da;
+    margin-bottom: 24px;
+  }
+
+  /* ===== Badges ===== */
+  .badges {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 32px;
+  }
+  .badges img { height: 20px; }
+
+  /* ===== Image hero ===== */
+  .hero-image {
+    text-align: center;
+    margin: 32px 0;
+  }
+  .hero-image .placeholder {
+    width: 100%;
+    max-width: 680px;
+    height: 340px;
+    margin: 0 auto;
+    background: linear-gradient(135deg, #e8eef5 0%, #d0dce8 100%);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    color: #59636e;
+    border: 1px dashed #b0bec5;
+  }
+
+  /* ===== Sections ===== */
+  .readme-container h2 {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 32px 0 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e1e4e8;
+  }
+  .readme-container p { margin-bottom: 12px; color: #1f2328; }
+
+  /* ===== Tableau comparatif ===== */
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 14px;
+  }
+  .compare-table th, .compare-table td {
+    border: 1px solid #d1d9e0;
+    padding: 10px 14px;
+    text-align: left;
+  }
+  .compare-table th {
+    background: #f6f8fa;
+    font-weight: 600;
+  }
+  .compare-table .highlight { color: #1a7f37; font-weight: 600; }
+
+  /* ===== Bloc code ===== */
+  .code-block {
+    background: #f6f8fa;
+    border: 1px solid #d1d9e0;
+    border-radius: 8px;
+    padding: 16px;
+    font-family: "SF Mono", "Fira Code", Consolas, monospace;
+    font-size: 13px;
+    overflow-x: auto;
+    margin: 12px 0;
+    white-space: pre;
+    color: #1f2328;
+  }
+
+  /* ===== Carte de téléchargement ===== */
+  .download-card {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    margin: 24px 0;
+  }
+  .download-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #1f2328;
+    color: #fff;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .download-btn.secondary {
+    background: #fff;
+    color: #1f2328;
+    border: 1px solid #d1d9e0;
+  }
+
+  /* ===== Pied de page ===== */
+  .footer-note {
+    text-align: center;
+    color: #59636e;
+    font-size: 13px;
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid #e1e4e8;
+  }
+
+  /* ===== Métadonnées de la proposition ===== */
+  .proposal-label {
+    position: fixed;
+    top: 8px;
+    right: 8px;
+    background: #0969da;
+    color: #fff;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(9,105,218,0.3);
+  }
+  .proposal-desc {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #fff8e1;
+    border-top: 2px solid #f0c040;
+    padding: 12px 24px;
+    font-size: 13px;
+    color: #5d4037;
+  }
+</style>
+</head>
+<body>
+
+<div class="proposal-label">🎨 Variante A — Minimaliste</div>
+
+<!-- Barre GitHub simulée -->
+<div class="gh-navbar">
+  <span class="logo">🐙</span>
+  <input type="text" placeholder="Rechercher ou aller à…">
+  <div class="nav-links">
+    <span>Pull requests</span><span>Issues</span><span>Marketplace</span><span>Explore</span>
+  </div>
+  <div class="avatar"></div>
+</div>
+
+<!-- En-tête du dépôt -->
+<div class="repo-header">
+  <span class="owner">Lueur-labs</span>
+  <span class="slash">/</span>
+  <span class="name">mwl-shot</span>
+  <span class="badge-public">Public</span>
+  <div class="actions">
+    <button class="btn">👁️ Watch</button>
+    <button class="btn">🍴 Fork</button>
+    <button class="btn">⭐ Star</button>
+  </div>
+</div>
+
+<!-- Onglets -->
+<div class="tabs">
+  <div class="tab active">📖 Code</div>
+  <div class="tab">Issues</div>
+  <div class="tab">Pull requests</div>
+  <div class="tab">Actions</div>
+  <div class="tab">Projects</div>
+  <div class="tab">Wiki</div>
+  <div class="tab">Security</div>
+  <div class="tab">Insights</div>
+</div>
+
+<!-- Contenu README -->
+<div class="readme-container">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="logo-circle">📸</div>
+    <h1>mwl-shot</h1>
+    <p class="tagline"><strong>Capture d'écran 100 % locale, pour les humains et pour les IA.</strong></p>
+    <p class="lang-switch">🇬🇧 This README is in French — <a href="#">read the English version</a></p>
+  </div>
+
+  <!-- BADGES -->
+  <div class="badges">
+    <span style="background:#f6f8fa;border:1px solid #d1d9e0;border-radius:4px;padding:3px 10px;font-size:12px;">✅ tests</span>
+    <span style="background:#f6f8fa;border:1px solid #d1d9e0;border-radius:4px;padding:3px 10px;font-size:12px;">📜 GPL-3.0</span>
+    <span style="background:#f6f8fa;border:1px solid #d1d9e0;border-radius:4px;padding:3px 10px;font-size:12px;">🦀 Rust</span>
+    <span style="background:#f6f8fa;border:1px solid #d1d9e0;border-radius:4px;padding:3px 10px;font-size:12px;">🖥️ macOS | Windows | Linux</span>
+    <span style="background:#e8f5e9;border:1px solid #a5d6a7;border-radius:4px;padding:3px 10px;font-size:12px;color:#1a7f37;">🔒 100 % local</span>
+  </div>
+
+  <!-- IMAGE HERO -->
+  <div class="hero-image">
+    <div class="placeholder">
+      🖼️ Capture d'écran de mwl-shot en action<br>
+      <small>(mockups/overlay-capture.png — 680×340)</small>
+    </div>
+  </div>
+
+  <!-- BOUTONS DE TÉLÉCHARGEMENT -->
+  <div class="download-card">
+    <a class="download-btn">⬇️ Télécharger la dernière release</a>
+    <a class="download-btn secondary">📦 Voir toutes les releases</a>
+  </div>
+
+  <h2>Pourquoi mwl-shot ?</h2>
+  <table class="compare-table">
+    <tr><th></th><th>mwl-shot</th><th>App Electron classique</th></tr>
+    <tr><td>Serveur MCP (binaire)</td><td class="highlight">≈ 0,4 Mo</td><td>n'existe pas</td></tr>
+    <tr><td>App de bureau</td><td class="highlight">quelques Mo (Tauri)</td><td>~150–200 Mo</td></tr>
+    <tr><td>Cloud / téléversement</td><td class="highlight">aucun 🔒</td><td>souvent requis</td></tr>
+    <tr><td>Format de sortie</td><td class="highlight">PNG sans perte</td><td>variable</td></tr>
+  </table>
+
+  <p>Trois convictions : <strong>Léger</strong> · <strong>Privé</strong> · <strong>Connecté aux IA</strong> (8 outils MCP).</p>
+
+  <h2>Utiliser avec une IA (MCP)</h2>
+  <div class="code-block">{
+  "mcpServers": {
+    "capture": {
+      "command": "/usr/local/bin/capture-mcp"
+    }
+  }
+}</div>
+
+  <p>8 outils exposés : <code>capture_screen</code>, <code>capture_window</code>, <code>capture_region</code>, <code>capture_interactive</code>, <code>capture_terminal</code>, <code>list_windows</code>, <code>list_displays</code>, <code>last_capture</code>.</p>
+
+  <h2>🚀 Démarrage rapide</h2>
+  <div class="code-block"># 1. Télécharger le binaire MCP
+curl -LO https://github.com/Lueur-labs/mwl-shot/releases/latest/download/capture-mcp-macos-aarch64.tar.gz
+tar -xzf capture-mcp-macos-aarch64.tar.gz && chmod +x capture-mcp
+
+# 2. Configurer Claude Desktop (voir ci-dessus)
+# 3. Demander à l'IA : « capture mon écran »</div>
+
+  <h2>🛡️ Masquage irréversible</h2>
+  <p>Paramètre <code>masks</code> sur les 4 outils de capture : <code>pixelate</code> (mosaïque 16px) ou <code>black</code> (noir opaque). Appliqué avant toute sortie, données irrécupérables.</p>
+
+  <h2>🖥️ Application de bureau</h2>
+  <p>Barre de menu (tray) Tauri, raccourci global <strong>⌘⇧4</strong> / <strong>Ctrl+⇧+4</strong>, miniatures des 5 dernières captures, copie auto dans le presse-papiers.</p>
+
+  <h2>🏢 Pour les entreprises</h2>
+  <p>Développement sur mesure · Distribution en marque blanche (app Tauri rebrandable).</p>
+
+  <h2>💙 Soutenir le projet</h2>
+  <p>GitHub Sponsors · Patreon</p>
+
+  <div class="footer-note">
+    📜 Licence GPL-3.0 — logiciel libre, sources ouvertes, aucune télémétrie.
+  </div>
+
+</div>
+
+<div class="proposal-desc">
+  <strong>Variante A « Minimaliste » :</strong> Fond clair, logo centré, hero image unique, badges discrets en haut, tableau comparatif mwl-shot vs Electron, CTA téléchargement proéminent. Inspiré d'un design épuré type Linear / Vercel. — <em>Aperçu githubpreview</em>
+</div>
+
+</body>
+</html>

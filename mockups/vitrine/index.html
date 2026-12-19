@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Comparaison — 3 propositions vitrine GitHub mwl-shot</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: #f0f2f5; color: #1a1a2e; line-height: 1.6; padding: 24px;
+  }
+  h1 { text-align: center; margin-bottom: 8px; font-size: 28px; }
+  .subtitle { text-align: center; color: #6b7280; margin-bottom: 32px; font-size: 15px; }
+  .grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;
+    max-width: 1400px; margin: 0 auto;
+  }
+  .card {
+    background: #fff; border-radius: 14px; overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
+    text-decoration: none; color: inherit; display: block;
+  }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 8px 30px rgba(0,0,0,0.14); }
+  .card .preview {
+    height: 200px; display: flex; align-items: center; justify-content: center;
+    font-size: 40px; position: relative; overflow: hidden;
+  }
+  .card .preview .mini {
+    position: absolute; inset: 12px; border-radius: 8px; opacity: 0.9;
+  }
+  .card-a .preview { background: linear-gradient(135deg, #f6f8fa, #e8eef5); }
+  .card-a .preview .mini { background: #fff; border: 1px solid #d1d9e0; }
+  .card-b .preview { background: linear-gradient(135deg, #0d1117, #161b22); }
+  .card-b .preview .mini { background: #161b22; border: 1px solid #30363d; }
+  .card-c .preview { background: linear-gradient(135deg, #667eea, #764ba2 50%, #f093fb); }
+  .card-c .preview .mini { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); backdrop-filter: blur(4px); }
+  .card .info { padding: 18px 20px; }
+  .card .info h3 { font-size: 17px; margin-bottom: 6px; }
+  .card .info p { font-size: 13px; color: #6b7280; line-height: 1.5; }
+  .card .info .tag {
+    display: inline-block; margin-top: 10px; font-size: 11px; font-weight: 600;
+    padding: 3px 10px; border-radius: 12px;
+  }
+  .card-a .tag { background: #e8eef5; color: #4a6fa5; }
+  .card-b .tag { background: #1a2332; color: #58a6ff; }
+  .card-c .tag { background: #fce4f0; color: #c2185b; }
+  .legend { max-width: 1400px; margin: 32px auto 0; background: #fff; border-radius: 14px; padding: 24px 28px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+  .legend h2 { font-size: 18px; margin-bottom: 12px; }
+  .legend table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .legend th, .legend td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+  .legend th { font-weight: 600; color: #374151; }
+  .legend tr:last-child td { border-bottom: none; }
+  .vote-section { max-width: 1400px; margin: 24px auto 0; text-align: center; background: #fff; border-radius: 14px; padding: 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+  .vote-section h2 { font-size: 18px; margin-bottom: 12px; }
+  .vote-btns { display: flex; gap: 12px; justify-content: center; }
+  .vote-btn {
+    padding: 12px 28px; border-radius: 10px; font-size: 15px; font-weight: 600;
+    border: 2px solid #e5e7eb; background: #fff; cursor: pointer; transition: all 0.15s;
+  }
+  .vote-btn:hover { border-color: #667eea; background: #f5f6ff; }
+</style>
+</head>
+<body>
+
+<h1>🎨 3 propositions visuelles — Vitrine GitHub mwl-shot</h1>
+<p class="subtitle">Clique sur une carte pour ouvrir l'aperçu complet (simulation githubpreview). Choisis ta préférée ci-dessous.</p>
+
+<div class="grid">
+
+  <a class="card card-a" href="variante-A-minimaliste.html" target="_blank">
+    <div class="preview">
+      <div class="mini"></div>
+      <span style="z-index:1;">📄</span>
+    </div>
+    <div class="info">
+      <h3>Variante A — Minimaliste</h3>
+      <p>Fond clair, épuré, logo centré, hero image unique, badges discrets, tableau comparatif, CTA direct. Style Linear / Vercel.</p>
+      <span class="tag">🤍 Épuré · Fiable · Pro</span>
+    </div>
+  </a>
+
+  <a class="card card-b" href="variante-B-dark-dev.html" target="_blank">
+    <div class="preview">
+      <div class="mini"></div>
+      <span style="z-index:1;">⌨️</span>
+    </div>
+    <div class="info">
+      <h3>Variante B — Dark Mode Dev</h3>
+      <p>Fond sombre #0d1117, hero = fenêtre terminal montrant un échange MCP réel, badges terminal, grille de fonctionnalités. Style GitHub dark / dev.</p>
+      <span class="tag">🌙 Dark · Dev · Terminal</span>
+    </div>
+  </a>
+
+  <a class="card card-c" href="variante-C-produit-storytelling.html" target="_blank">
+    <div class="preview">
+      <div class="mini"></div>
+      <span style="z-index:1;">🚀</span>
+    </div>
+    <div class="info">
+      <h3>Variante C — Produit / Storytelling</h3>
+      <p>Hero dégradé coloré, flux en 4 étapes (IA → capture → retour → disque), chiffres clés en grand, grille d'outils MCP. Style Stripe / produit moderne.</p>
+      <span class="tag">🎨 Coloré · Storytelling · Impact</span>
+    </div>
+  </a>
+
+</div>
+
+<div class="legend">
+  <h2>📊 Comparaison détaillée</h2>
+  <table>
+    <tr><th>Critère</th><th>A — Minimaliste</th><th>B — Dark Dev</th><th>C — Produit</th></tr>
+    <tr><td><strong>Ambiance</strong></td><td>Claire, sérieuse, pro</td><td>Sombre, technique, dev</td><td>Colorée, dynamique, moderne</td></tr>
+    <tr><td><strong>Hero visuel</strong></td><td>Capture d'écran simple</td><td>Fenêtre terminal MCP</td><td>Dégradé + flux 4 étapes</td></tr>
+    <tr><td><strong>CTA</strong></td><td>Boutons sobre en haut</td><td>Boutons verts (style GitHub)</td><td>Boutons dégradés proéminents</td></tr>
+    <tr><td><strong>Différenciation</strong></td><td>Tableau comparatif chiffré</td><td>Badges terminal + démo MCP</td><td>Chiffres clés + storytelling flux</td></tr>
+    <tr><td><strong>Public cible</strong></td><td>Pros, décideurs IT</td><td>Développeurs, early adopters</td><td>Grand public, IA enthusiasts</td></tr>
+    <tr><td><strong>Lisibilité</strong></td><td>⭐⭐⭐⭐⭐</td><td>⭐⭐⭐⭐</td><td>⭐⭐⭐⭐</td></tr>
+    <tr><td><strong>Impact visuel</strong></td><td>⭐⭐⭐</td><td>⭐⭐⭐⭐</td><td>⭐⭐⭐⭐⭐</td></tr>
+    <tr><td><strong>Cohérence marque</strong></td><td>Neutre</td><td>Tech/dev</td><td>Moderne/colorée</td></tr>
+  </table>
+</div>
+
+<div class="vote-section">
+  <h2>🗳️ Ton avis compte — quelle variante préfères-tu ?</h2>
+  <div class="vote-btns">
+    <button class="vote-btn" onclick="alert('Variante A choisie ✅ — on applique le style Minimaliste')">🤍 A — Minimaliste</button>
+    <button class="vote-btn" onclick="alert('Variante B choisie ✅ — on applique le style Dark Dev')">🌙 B — Dark Dev</button>
+    <button class="vote-btn" onclick="alert('Variante C choisie ✅ — on applique le style Produit')">🚀 C — Produit</button>
+  </div>
+  <p style="margin-top:12px;font-size:13px;color:#9ca3af;">Une fois ton choix fait, je crée la PR avec la variante validée appliquée au README FR/EN + description + topics + image sociale OG.</p>
+</div>
+
+</body>
+</html>

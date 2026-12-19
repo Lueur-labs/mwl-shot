@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Variante B — Dark Mode Dev — mwl-shot</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: #0d1117;
+    color: #e6edf3;
+    line-height: 1.6;
+  }
+  /* ===== Barre GitHub dark ===== */
+  .gh-navbar {
+    background: #161b22;
+    border-bottom: 1px solid #30363d;
+    color: #e6edf3;
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 14px;
+  }
+  .gh-navbar .logo { font-size: 24px; }
+  .gh-navbar input {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    color: #e6edf3;
+    padding: 5px 12px;
+    font-size: 13px;
+    width: 280px;
+  }
+  .gh-navbar .nav-links { display: flex; gap: 16px; margin-left: auto; }
+  .gh-navbar .nav-links span { opacity: 0.7; cursor: pointer; }
+  .gh-navbar .avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: linear-gradient(135deg, #58a6ff, #a371f7);
+  }
+
+  .repo-header {
+    background: #161b22;
+    border-bottom: 1px solid #30363d;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 18px;
+  }
+  .repo-header .owner { color: #58a6ff; }
+  .repo-header .slash { color: #8b949e; }
+  .repo-header .name { color: #58a6ff; font-weight: 600; }
+  .repo-header .badge-public {
+    border: 1px solid #30363d;
+    border-radius: 20px;
+    padding: 1px 10px;
+    font-size: 12px;
+    color: #8b949e;
+  }
+  .repo-header .actions { margin-left: auto; display: flex; gap: 8px; }
+  .repo-header .btn {
+    background: #21262d;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    padding: 5px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    color: #e6edf3;
+  }
+
+  .tabs {
+    background: #161b22;
+    border-bottom: 1px solid #30363d;
+    padding: 0 24px;
+    display: flex;
+    gap: 4px;
+    font-size: 14px;
+  }
+  .tabs .tab { padding: 10px 16px; cursor: pointer; color: #8b949e; border-bottom: 2px solid transparent; }
+  .tabs .tab.active { border-bottom-color: #f78166; font-weight: 600; color: #e6edf3; }
+
+  .readme-container {
+    max-width: 900px;
+    margin: 24px auto;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 40px 48px;
+  }
+
+  /* ===== Hero dark ===== */
+  .hero { text-align: center; margin-bottom: 32px; }
+  .hero .logo-glow {
+    width: 100px; height: 100px;
+    margin: 0 auto 16px;
+    background: linear-gradient(135deg, #1f6feb 0%, #8957e5 100%);
+    border-radius: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    box-shadow: 0 0 40px rgba(88, 166, 255, 0.4);
+  }
+  .hero h1 {
+    font-size: 36px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    background: linear-gradient(90deg, #58a6ff, #a371f7, #f78166);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero .tagline { font-size: 18px; color: #8b949e; margin-bottom: 20px; }
+  .hero .tagline strong { color: #e6edf3; }
+  .hero .lang-switch { font-size: 13px; color: #58a6ff; margin-bottom: 24px; }
+
+  /* ===== Terminal-style badges ===== */
+  .terminal-badges {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 32px;
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 12px 20px;
+    font-family: "SF Mono", "Fira Code", Consolas, monospace;
+    font-size: 13px;
+  }
+  .terminal-badges .badge-item { padding: 2px 8px; border-radius: 4px; }
+  .terminal-badges .b-green { background: rgba(63,185,80,0.15); color: #3fb950; }
+  .terminal-badges .b-blue { background: rgba(88,166,255,0.15); color: #58a6ff; }
+  .terminal-badges .b-orange { background: rgba(210,153,34,0.15); color: #d29922; }
+  .terminal-badges .b-purple { background: rgba(163,113,247,0.15); color: #a371f7; }
+
+  /* ===== Terminal window ===== */
+  .terminal-window {
+    max-width: 680px;
+    margin: 32px auto;
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    overflow: hidden;
+    text-align: left;
+  }
+  .terminal-window .title-bar {
+    background: #161b22;
+    padding: 10px 16px;
+    display: flex;
+    gap: 8px;
+    border-bottom: 1px solid #30363d;
+  }
+  .terminal-window .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .terminal-window .dot.red { background: #ff5f57; }
+  .terminal-window .dot.yellow { background: #febc2e; }
+  .terminal-window .dot.green { background: #28c840; }
+  .terminal-window .terminal-title {
+    margin-left: auto;
+    font-size: 12px;
+    color: #8b949e;
+    font-family: monospace;
+  }
+  .terminal-window .terminal-body {
+    padding: 16px 20px;
+    font-family: "SF Mono", "Fira Code", Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.8;
+    color: #e6edf3;
+    white-space: pre;
+  }
+  .terminal-window .prompt { color: #3fb950; }
+  .terminal-window .cmd { color: #e6edf3; }
+  .terminal-window .output { color: #8b949e; }
+  .terminal-window .highlight { color: #58a6ff; }
+  .terminal-window .accent { color: #f78166; }
+
+  .readme-container h2 {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 36px 0 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #21262d;
+    color: #e6edf3;
+  }
+  .readme-container h2 .emoji { margin-right: 6px; }
+  .readme-container p { margin-bottom: 12px; color: #c9d1d9; }
+  .readme-container a { color: #58a6ff; }
+  .readme-container code {
+    background: #21262d;
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-family: "SF Mono", Consolas, monospace;
+    font-size: 13px;
+    color: #f78166;
+  }
+
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 14px;
+  }
+  .compare-table th, .compare-table td {
+    border: 1px solid #30363d;
+    padding: 10px 14px;
+    text-align: left;
+  }
+  .compare-table th { background: #21262d; font-weight: 600; color: #e6edf3; }
+  .compare-table .highlight { color: #3fb950; font-weight: 600; }
+
+  .code-block {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 16px 20px;
+    font-family: "SF Mono", "Fira Code", Consolas, monospace;
+    font-size: 13px;
+    overflow-x: auto;
+    margin: 12px 0;
+    white-space: pre;
+    color: #c9d1d9;
+  }
+  .code-block .key { color: #79c0ff; }
+  .code-block .string { color: #a5d6ff; }
+
+  .download-card { display: flex; gap: 16px; justify-content: center; margin: 24px 0; }
+  .download-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: linear-gradient(135deg, #238636, #2ea043);
+    color: #fff; padding: 12px 24px; border-radius: 8px;
+    font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer;
+    border: 1px solid rgba(240,246,252,0.1);
+  }
+  .download-btn.secondary {
+    background: #21262d; color: #e6edf3; border: 1px solid #30363d;
+  }
+
+  /* ===== Feature grid ===== */
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .feature-card {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 16px;
+    font-size: 13px;
+  }
+  .feature-card .f-icon { font-size: 24px; margin-bottom: 6px; }
+  .feature-card .f-title { font-weight: 600; color: #e6edf3; margin-bottom: 4px; }
+  .feature-card .f-desc { color: #8b949e; }
+
+  .footer-note {
+    text-align: center;
+    color: #8b949e;
+    font-size: 13px;
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid #21262d;
+  }
+
+  .proposal-label {
+    position: fixed; top: 8px; right: 8px;
+    background: linear-gradient(135deg, #1f6feb, #8957e5);
+    color: #fff; padding: 6px 14px; border-radius: 20px;
+    font-size: 12px; font-weight: 600; z-index: 100;
+    box-shadow: 0 2px 12px rgba(88,166,255,0.4);
+  }
+  .proposal-desc {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: #161b22; border-top: 2px solid #58a6ff;
+    padding: 12px 24px; font-size: 13px; color: #8b949e;
+  }
+</style>
+</head>
+<body>
+
+<div class="proposal-label">🎨 Variante B — Dark Mode Dev</div>
+
+<div class="gh-navbar">
+  <span class="logo">🐙</span>
+  <input type="text" placeholder="Search or jump to…">
+  <div class="nav-links"><span>Pull requests</span><span>Issues</span><span>Marketplace</span><span>Explore</span></div>
+  <div class="avatar"></div>
+</div>
+
+<div class="repo-header">
+  <span class="owner">Lueur-labs</span><span class="slash">/</span><span class="name">mwl-shot</span>
+  <span class="badge-public">Public</span>
+  <div class="actions">
+    <button class="btn">👁️ Watch</button><button class="btn">🍴 Fork</button><button class="btn">⭐ Star</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active">📖 Code</div><div class="tab">Issues</div><div class="tab">Pull requests</div>
+  <div class="tab">⚙️ Actions</div><div class="tab">📊 Projects</div><div class="tab">📚 Wiki</div>
+  <div class="tab">🛡️ Security</div><div class="tab">📈 Insights</div>
+</div>
+
+<div class="readme-container">
+
+  <div class="hero">
+    <div class="logo-glow">📸</div>
+    <h1>mwl-shot</h1>
+    <p class="tagline"><strong>Capture d'écran 100 % locale</strong> — pour les humains et pour les IA.</p>
+    <p class="lang-switch">🇬🇧 This README is in French — <a href="#">read the English version</a></p>
+  </div>
+
+  <div style="text-align:center;">
+    <div class="terminal-badges">
+      <span class="badge-item b-green">✓ tests passing</span>
+      <span class="badge-item b-blue">🦀 rust</span>
+      <span class="badge-item b-orange">📜 GPL-3.0</span>
+      <span class="badge-item b-purple">🖥️ macOS · Windows · Linux</span>
+      <span class="badge-item b-green">🔒 100% local</span>
+      <span class="badge-item b-blue">⚡ ~0.4 Mo MCP</span>
+    </div>
+  </div>
+
+  <!-- Terminal window comme hero visuel -->
+  <div class="terminal-window">
+    <div class="title-bar">
+      <div class="dot red"></div><div class="dot yellow"></div><div class="dot green"></div>
+      <span class="terminal-title">claude-desktop — mcp — 80×24</span>
+    </div>
+    <div class="terminal-body"><span class="prompt">~/ ❯</span> <span class="cmd">claude</span>
+<span class="output">✻ Claude Desktop v1.0 — MCP servers: capture</span>
+
+<span class="prompt">❯</span> <span class="cmd">"Capture mon écran et montre-moi le résultat"</span>
+
+<span class="output">⏺ capture_screen()</span>
+<span class="output">  → 1920×1080 PNG · 0.4 Mo · saved to ~/Pictures/Captures-MCP/</span>
+<span class="output">  → copied to clipboard ✓</span>
+<span class="highlight">  → returned as base64 image to MCP client ✓</span>
+
+<span class="prompt">❯</span> <span class="accent">_</span></div>
+  </div>
+
+  <div class="download-card">
+    <a class="download-btn">⬇️ Latest release</a>
+    <a class="download-btn secondary">📦 All releases</a>
+  </div>
+
+  <h2><span class="emoji">⚡</span>Pourquoi mwl-shot ?</h2>
+  <table class="compare-table">
+    <tr><th></th><th>mwl-shot</th><th>Electron classique</th></tr>
+    <tr><td>🤖 Serveur MCP</td><td class="highlight">≈ 0,4 Mo (binaire Rust autonome)</td><td>❌ n'existe pas</td></tr>
+    <tr><td>💻 App bureau</td><td class="highlight">quelques Mo (Tauri)</td><td>~150–200 Mo</td></tr>
+    <tr><td>☁️ Cloud</td><td class="highlight">aucun — 100 % local 🔒</td><td>souvent requis</td></tr>
+  </table>
+
+  <h2><span class="emoji">🤖</span>8 outils MCP</h2>
+  <div class="feature-grid">
+    <div class="feature-card"><div class="f-icon">🖥️</div><div class="f-title">capture_screen</div><div class="f-desc">Écran complet ou display spécifique</div></div>
+    <div class="feature-card"><div class="f-icon">🪟</div><div class="f-title">capture_window</div><div class="f-desc">Fenêtre par windowId</div></div>
+    <div class="feature-card"><div class="f-icon">✂️</div><div class="f-title">capture_region</div><div class="f-desc">Zone {x, y, w, h}</div></div>
+    <div class="feature-card"><div class="f-icon">🎯</div><div class="f-title">capture_interactive</div><div class="f-desc">Sélection manuelle à l'écran</div></div>
+    <div class="feature-card"><div class="f-icon">💬</div><div class="f-title">capture_terminal</div><div class="f-desc">Scrollback terminal en texte</div></div>
+    <div class="feature-card"><div class="f-icon">🔄</div><div class="f-title">last_capture</div><div class="f-desc">Dernière capture enregistrée</div></div>
+  </div>
+
+  <h2><span class="emoji">🚀</span>Démarrage rapide</h2>
+  <div class="code-block"><span class="prompt" style="color:#3fb950;">$ </span><span style="color:#e6edf3;">curl -LO .../capture-mcp-macos-aarch64.tar.gz</span>
+<span style="color:#8b949e;"># → décompresser, rendre exécutable, ajouter à la config MCP</span>
+
+<span class="key">"mcpServers"</span>: {
+  <span class="key">"capture"</span>: {
+    <span class="key">"command"</span>: <span class="string">"/usr/local/bin/capture-mcp"</span>
+  }
+}</div>
+
+  <h2><span class="emoji">🛡️</span>Masquage irréversible</h2>
+  <p>Paramètre <code>masks</code> : <code>pixelate</code> (mosaïque 16px) ou <code>black</code>. Appliqué avant toute sortie — données irrécupérables.</p>
+
+  <h2><span class="emoji">🖥️</span>App de bureau</h2>
+  <p>Tray Tauri · Raccourci <code>⌘⇧4</code> / <code>Ctrl+⇧+4</code> · Miniatures des 5 dernières captures · Copie auto presse-papiers.</p>
+
+  <h2><span class="emoji">🏢</span>Entreprises</h2>
+  <p>Dev sur mesure · Marque blanche (Tauri rebrandable).</p>
+
+  <h2><span class="emoji">💙</span>Soutenir</h2>
+  <p>GitHub Sponsors · Patreon</p>
+
+  <div class="footer-note">📜 GPL-3.0 — logiciel libre, sources ouvertes, aucune télémétrie.</div>
+
+</div>
+
+<div class="proposal-desc">
+  <strong>Variante B « Dark Mode Dev » :</strong> Fond sombre #0d1117, logo avec glow dégradé bleu/violet, badges style terminal, hero visuel = fenêtre terminal montrant un échange MCP réel (prompt IA → capture → résultat). Cartes de fonctionnalités en grille. Ambiance développeur, inspirée de GitHub dark / Vercel. — <em>Aperçu githubpreview</em>
+</div>
+
+</body>
+</html>

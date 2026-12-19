@@ -17,7 +17,7 @@ use tauri::image::Image;
 use tauri::menu::{CheckItem, IconMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder};
-use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 use tauri_plugin_global_shortcut::ShortcutState;
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
@@ -346,7 +346,7 @@ fn build_menu(
     let check_updates = app
         .try_state::<AppState>()
         .and_then(|state| state.settings.lock().ok().map(|s| s.check_updates))
-        .unwrap_or(true);
+        .unwrap_or(false);
     let default_mode = app
         .try_state::<AppState>()
         .map(|state| state.default_mode)
@@ -537,13 +537,53 @@ fn build_tray(
     Ok(())
 }
 
+/// Demande à la première ouverture si l'utilisateur souhaite activer les mises à
+/// jour automatiques, en expliquant que l'activation entraîne le téléchargement du
+/// fichier depuis le GitHub du projet. Enregistre le choix dans les réglages (la
+/// pop-up ne sera plus reposée) et renvoie la valeur effective de `check_updates`.
+///
+/// Refus ou fermeture de la pop-up : les mises à jour restent désactivées.
+///
+/// Bloque le thread appelant (pop-up native) : à appeler depuis un thread
+/// d'arrière-plan, jamais depuis le thread principal.
+fn demander_consentement_mises_a_jour(app: &AppHandle, settings: &mut Settings) -> bool {
+    let i18n = i18n::I18n::load();
+    let accord = app
+        .dialog()
+        .message(i18n.t("update.prompt.message"))
+        .title(i18n.t("update.prompt.title"))
+        .buttons(MessageDialogButtons::YesNo)
+        .blocking_show();
+    settings.check_updates = accord;
+    settings.update_prompt_seen = true;
+    accord
+}
+
 /// Vérifie en arrière-plan la dernière release GitHub et notifie si elle est plus récente.
+///
+/// Les mises à jour automatiques sont désactivées par défaut : aucun contrôle
+/// réseau n'a lieu sans accord explicite de l'utilisateur (pop-up de première
+/// ouverture, ou case « Vérifier les mises à jour » du tray).
 fn spawn_update_check(app: AppHandle) {
     std::thread::spawn(move || {
-        let check_updates = app
-            .try_state::<AppState>()
-            .and_then(|state| state.settings.lock().ok().map(|s| s.check_updates))
-            .unwrap_or(true);
+        let mut settings_a_persister: Option<Settings> = None;
+        let check_updates = match app.try_state::<AppState>() {
+            Some(state) => {
+                let mut settings = state.settings.lock().unwrap();
+                if settings.update_prompt_seen {
+                    settings.check_updates
+                } else {
+                    let accord = demander_consentement_mises_a_jour(&app, &mut settings);
+                    settings_a_persister = Some(settings.clone());
+                    accord
+                }
+            }
+            None => false,
+        };
+        if let Some(settings) = settings_a_persister {
+            persist_settings(&app, &settings);
+            refresh_tray_menu(&app, &i18n::I18n::load());
+        }
         if !check_updates {
             return;
         }

@@ -1,7 +1,9 @@
 use crate::encode::finalize_capture;
 use crate::output::build_capture_file_path;
 use crate::provider::{CaptureError, CaptureProvider, CaptureResultT};
-use crate::types::{CaptureOptions, CaptureResult, DisplayInfo, OutputFormat, Rect, WindowInfo};
+use crate::types::{
+    parse_rect_output, CaptureOptions, CaptureResult, DisplayInfo, OutputFormat, Rect, WindowInfo,
+};
 use std::process::Command;
 use std::sync::mpsc;
 use std::time::Duration;
@@ -44,6 +46,96 @@ fn clipboard_ps_script(file_path: &str) -> String {
          Add-Type -AssemblyName System.Drawing; \
          [System.Windows.Forms.Clipboard]::SetImage([System.Drawing.Image]::FromFile('{escaped}'))"
     )
+}
+
+/// Script PowerShell de l'overlay de sélection interactive : une fenêtre sans
+/// bordure couvre tout l'écran virtuel (assomblie), l'utilisateur tire un
+/// rectangle à la souris, et le script imprime « x y largeur hauteur » en
+/// coordonnées globales à la validation (clic relâché). Échap (ou un clic sans
+/// déplacement) annule : le script imprime alors une ligne vide.
+///
+/// Les coordonnées globales correspondent à celles de `EnumDisplayMonitors`
+/// (`rcMonitor`), donc directement consommables par `capture_region`.
+fn selection_ps_script() -> String {
+    r#"Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+$vs = [System.Windows.Forms.SystemInformation]::VirtualScreen
+$form = New-Object System.Windows.Forms.Form
+$form.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::None
+$form.StartPosition = [System.Windows.Forms.FormStartPosition]::Manual
+$form.Location = New-Object System.Drawing.Point($vs.Left, $vs.Top)
+$form.Size = New-Object System.Drawing.Size($vs.Width, $vs.Height)
+$form.BackColor = [System.Drawing.Color]::Black
+$form.Opacity = 0.35
+$form.TopMost = $true
+$form.Cursor = [System.Windows.Forms.Cursors]::Cross
+$global:depart = $null
+$global:rect = $null
+$global:resultat = ''
+$form.Add_MouseDown([System.Windows.Forms.MouseEventHandler]{ param($s, $e)
+    if ($e.Button -eq [System.Windows.Forms.MouseButtons]::Left) {
+        $global:depart = New-Object System.Drawing.Point($e.X, $e.Y)
+    }
+})
+$form.Add_MouseMove([System.Windows.Forms.MouseEventHandler]{ param($s, $e)
+    if ($null -ne $global:depart) {
+        $x = [Math]::Min($global:depart.X, $e.X)
+        $y = [Math]::Min($global:depart.Y, $e.Y)
+        $w = [Math]::Abs($e.X - $global:depart.X)
+        $h = [Math]::Abs($e.Y - $global:depart.Y)
+        $global:rect = New-Object System.Drawing.Rectangle($x, $y, $w, $h)
+        $s.Invalidate()
+    }
+})
+$form.Add_MouseUp([System.Windows.Forms.MouseEventHandler]{ param($s, $e)
+    if ($null -ne $global:depart -and $e.Button -eq [System.Windows.Forms.MouseButtons]::Left) {
+        $x = [Math]::Min($global:depart.X, $e.X) + $s.Location.X
+        $y = [Math]::Min($global:depart.Y, $e.Y) + $s.Location.Y
+        $w = [Math]::Abs($e.X - $global:depart.X)
+        $h = [Math]::Abs($e.Y - $global:depart.Y)
+        if ($w -ge 1 -and $h -ge 1) { $global:resultat = "$x $y $w $h" }
+        $s.Close()
+    }
+})
+$form.Add_Paint([System.Windows.Forms.PaintEventHandler]{ param($s, $e)
+    if ($null -ne $global:rect) {
+        $pen = New-Object System.Drawing.Pen([System.Drawing.Color]::Lime, 2)
+        $e.Graphics.DrawRectangle($pen, $global:rect)
+        $pen.Dispose()
+    }
+})
+$form.Add_KeyDown([System.Windows.Forms.KeyEventHandler]{ param($s, $e)
+    if ($e.KeyCode -eq [System.Windows.Forms.Keys]::Escape) {
+        $global:resultat = ''
+        $s.Close()
+    }
+})
+$form.ShowDialog() | Out-Null
+Write-Output $global:resultat
+"#
+    .to_string()
+}
+
+/// Lance l'overlay de sélection Windows et renvoie la zone choisie en
+/// coordonnées globales, ou `None` si l'utilisateur a annulé.
+fn run_selection_overlay() -> CaptureResultT<Option<Rect>> {
+    let output = Command::new("powershell")
+        .args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-STA",
+            "-Command",
+            &selection_ps_script(),
+        ])
+        .output()
+        .map_err(CaptureError::Io)?;
+    if !output.status.success() {
+        return Err(CaptureError::CommandFailed {
+            command: "powershell".to_string(),
+            stderr: String::from_utf8_lossy(&output.stderr).trim().to_string(),
+        });
+    }
+    Ok(parse_rect_output(&String::from_utf8_lossy(&output.stdout)))
 }
 
 const FRAME_TIMEOUT: Duration = Duration::from_secs(10);
@@ -403,10 +495,16 @@ impl CaptureProvider for WindowsCaptureProvider {
         self.capture_item(&item, Some(crop), &file, options)
     }
 
-    fn capture_interactive(&self, _options: &CaptureOptions) -> CaptureResultT<CaptureResult> {
-        Err(CaptureError::Parse(
-            "capture_interactive non supportée sur Windows (WGC n'a pas de sélecteur natif) : utiliser capture_region".to_string(),
-        ))
+    fn capture_interactive(&self, options: &CaptureOptions) -> CaptureResultT<CaptureResult> {
+        // WGC n'a pas de sélecteur natif : un overlay WinForms (PowerShell)
+        // recueille la zone choisie, puis capture_region (WGC) la capture —
+        // le multi-écrans et le format de sortie demandé sont réutilisés.
+        match run_selection_overlay()? {
+            Some(rect) => self.capture_region(rect, options),
+            None => Err(CaptureError::Parse(
+                "capture interactive annulée par l'utilisateur (aucune zone choisie)".to_string(),
+            )),
+        }
     }
 
     fn list_displays(&self) -> CaptureResultT<Vec<DisplayInfo>> {
@@ -544,6 +642,33 @@ mod tests {
             "script: {script}"
         );
         assert!(script.contains("Clipboard]::SetImage"), "script: {script}");
+    }
+
+    #[test]
+    fn selection_script_couvre_ecran_virtuel_et_imprime_la_zone() {
+        let script = selection_ps_script();
+        assert!(script.contains("VirtualScreen"), "script: {script}");
+        assert!(script.contains("Add_MouseUp"), "script: {script}");
+        assert!(script.contains("Escape"), "script: {script}");
+        assert!(
+            script.contains("Write-Output $global:resultat"),
+            "script: {script}"
+        );
+    }
+
+    #[test]
+    fn selection_output_se_parse_en_rect() {
+        // L'overlay imprime « x y largeur hauteur » ; une ligne vide = annulation.
+        assert_eq!(
+            parse_rect_output("10 20 300 200\n"),
+            Some(Rect {
+                x: 10,
+                y: 20,
+                width: 300,
+                height: 200
+            })
+        );
+        assert_eq!(parse_rect_output("\n"), None);
     }
 
     #[test]

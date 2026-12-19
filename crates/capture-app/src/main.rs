@@ -3,7 +3,7 @@
 mod updates;
 
 use base64::Engine;
-use capture_core::output::default_output_dir;
+use capture_core::output::default_output_dir as core_default_output_dir;
 use capture_core::provider::CaptureError;
 use capture_core::{
     provider_for, resolve_default_mode, CaptureMode, CaptureOptions, CaptureProvider,
@@ -14,7 +14,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use tauri::image::Image;
-use tauri::menu::{CheckItem, IconMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem};
+use tauri::menu::{CheckMenuItem, IconMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
@@ -198,7 +198,7 @@ fn save_settings(state: State<'_, AppState>, settings: AppSettings) -> Result<()
 
 #[tauri::command]
 fn default_output_dir() -> String {
-    default_output_dir().to_string_lossy().into_owned()
+    core_default_output_dir().to_string_lossy().into_owned()
 }
 
 #[derive(Serialize)]
@@ -361,7 +361,7 @@ fn build_menu(
     let settings_item =
         MenuItem::with_id(app, "settings", i18n.t("tray.settings"), true, None::<&str>)?;
     let separator_top = PredefinedMenuItem::separator(app)?;
-    let toggle_updates = CheckItem::with_id(
+    let toggle_updates = CheckMenuItem::with_id(
         app,
         "toggle-updates",
         i18n.t("tray.check_updates"),

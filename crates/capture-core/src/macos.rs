@@ -236,7 +236,10 @@ impl CaptureProvider for MacOsCaptureProvider {
     }
 }
 
-#[cfg(test)]
+// Tests macOS exclus sur Windows : les scripts AppleScript testés contiennent
+// des chemins Unix (/tmp/...) et des caractères qui peuvent poser problème
+// dans les assertions cross-platform.
+#[cfg(all(test, not(target_os = "windows")))]
 mod tests {
     use super::*;
 

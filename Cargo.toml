@@ -4,7 +4,7 @@ members = ["crates/capture-core", "crates/capture-mcp", "crates/capture-app"]
 default-members = ["crates/capture-core", "crates/capture-mcp"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 license = "GPL-3.0-only"
 

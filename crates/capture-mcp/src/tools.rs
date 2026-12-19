@@ -1,10 +1,30 @@
 use base64::Engine;
 use capture_core::{
-    CaptureOptions, CaptureProvider, CaptureResult, OutputFormat, Rect, TerminalOptions,
-    CAPTURE_MIME_TYPE,
+    CaptureOptions, CaptureProvider, CaptureResult, MaskMode, MaskZone, OutputFormat, Rect,
+    TerminalOptions, CAPTURE_MIME_TYPE,
 };
 use serde_json::{json, Value};
 use std::fs;
+
+/// Schéma JSON commun du paramètre `masks` des outils de capture image.
+fn masks_schema() -> Value {
+    json!({
+        "type": "array",
+        "description": "Zones à masquer de façon irréversible, en pixels dans l'image capturée (origine en haut à gauche). Le masquage est appliqué avant l'écriture du fichier, le retour base64 et la copie dans le presse-papiers : aucun pixel d'origine n'est conservé.",
+        "items": {
+            "type": "object",
+            "properties": {
+                "x": { "type": "integer" },
+                "y": { "type": "integer" },
+                "width": { "type": "integer", "minimum": 1 },
+                "height": { "type": "integer", "minimum": 1 },
+                "mode": { "type": "string", "enum": ["pixelate", "black"], "description": "pixelate = mosaïque irréversible (blocs de 16 px), black = noir opaque" }
+            },
+            "required": ["x", "y", "width", "height", "mode"],
+            "additionalProperties": false
+        }
+    })
+}
 
 pub struct ToolDef {
     pub name: &'static str,
@@ -23,7 +43,8 @@ pub fn tool_defs() -> Vec<ToolDef> {
                     "display": { "type": "integer", "minimum": 1, "description": "Identifiant d'écran (voir list_displays), écran principal par défaut" },
                     "outputDir": { "type": "string", "description": "Dossier de sortie (défaut : ~/Pictures/Captures-MCP)" },
                     "format": { "type": "string", "enum": ["png", "jpeg"], "description": "Format de sortie (défaut : png, sans perte)" },
-                    "quality": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Qualité JPEG 1-100 (défaut : 80) ; ignorée si format=png" }
+                    "quality": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Qualité JPEG 1-100 (défaut : 80) ; ignorée si format=png" },
+                    "masks": masks_schema()
                 },
                 "additionalProperties": false
             }),
@@ -37,7 +58,8 @@ pub fn tool_defs() -> Vec<ToolDef> {
                     "windowId": { "type": "integer", "description": "Identifiant de la fenêtre (voir list_windows)" },
                     "outputDir": { "type": "string" },
                     "format": { "type": "string", "enum": ["png", "jpeg"], "description": "Format de sortie (défaut : png, sans perte)" },
-                    "quality": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Qualité JPEG 1-100 (défaut : 80) ; ignorée si format=png" }
+                    "quality": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Qualité JPEG 1-100 (défaut : 80) ; ignorée si format=png" },
+                    "masks": masks_schema()
                 },
                 "required": ["windowId"],
                 "additionalProperties": false
@@ -55,7 +77,8 @@ pub fn tool_defs() -> Vec<ToolDef> {
                     "height": { "type": "integer", "minimum": 1 },
                     "outputDir": { "type": "string" },
                     "format": { "type": "string", "enum": ["png", "jpeg"], "description": "Format de sortie (défaut : png, sans perte)" },
-                    "quality": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Qualité JPEG 1-100 (défaut : 80) ; ignorée si format=png" }
+                    "quality": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Qualité JPEG 1-100 (défaut : 80) ; ignorée si format=png" },
+                    "masks": masks_schema()
                 },
                 "required": ["x", "y", "width", "height"],
                 "additionalProperties": false
@@ -69,7 +92,8 @@ pub fn tool_defs() -> Vec<ToolDef> {
                 "properties": {
                     "outputDir": { "type": "string" },
                     "format": { "type": "string", "enum": ["png", "jpeg"], "description": "Format de sortie (défaut : png, sans perte)" },
-                    "quality": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Qualité JPEG 1-100 (défaut : 80) ; ignorée si format=png" }
+                    "quality": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Qualité JPEG 1-100 (défaut : 80) ; ignorée si format=png" },
+                    "masks": masks_schema()
                 },
                 "additionalProperties": false
             }),
@@ -159,6 +183,54 @@ fn get_i64(args: &Value, key: &str) -> Option<i64> {
     args.get(key).and_then(|v| v.as_i64())
 }
 
+/// Parse le paramètre optionnel `masks` : tableau de zones
+/// `{x, y, width, height, mode}` à masquer de façon irréversible.
+fn get_masks(args: &Value) -> Result<Vec<MaskZone>, String> {
+    let Some(items) = args.get("masks") else {
+        return Ok(Vec::new());
+    };
+    let Some(items) = items.as_array() else {
+        return Err("masks doit être un tableau de zones {x, y, width, height, mode}".to_string());
+    };
+    let mut zones = Vec::with_capacity(items.len());
+    for item in items {
+        let x = item.get("x").and_then(|v| v.as_i64());
+        let y = item.get("y").and_then(|v| v.as_i64());
+        let w = item.get("width").and_then(|v| v.as_u64());
+        let h = item.get("height").and_then(|v| v.as_u64());
+        let (Some(x), Some(y), Some(w), Some(h)) = (x, y, w, h) else {
+            return Err(
+                "chaque zone de masks exige x, y, width, height (entiers) et mode".to_string(),
+            );
+        };
+        if w == 0 || h == 0 {
+            return Err("width et height des zones de masks doivent être >= 1".to_string());
+        }
+        let mode = match item.get("mode").and_then(|v| v.as_str()) {
+            Some(m) => MaskMode::parse(m).ok_or_else(|| {
+                "mode de masquage inconnu : attendu \"pixelate\" ou \"black\"".to_string()
+            })?,
+            None => {
+                return Err(
+                    "chaque zone de masks exige un mode (\"pixelate\" ou \"black\")".to_string(),
+                )
+            }
+        };
+        let width = u32::try_from(w).map_err(|_| "width de zone trop grand".to_string())?;
+        let height = u32::try_from(h).map_err(|_| "height de zone trop grand".to_string())?;
+        zones.push(MaskZone {
+            rect: Rect {
+                x,
+                y,
+                width,
+                height,
+            },
+            mode,
+        });
+    }
+    Ok(zones)
+}
+
 pub fn call_tool(provider: &dyn CaptureProvider, name: &str, args: &Value) -> Value {
     let args = if args.is_object() {
         args
@@ -178,11 +250,16 @@ pub fn call_tool(provider: &dyn CaptureProvider, name: &str, args: &Value) -> Va
         Some(q) if (1..=100).contains(&q) => Some(q as u8),
         Some(_) => return error_result("quality invalide : entier attendu entre 1 et 100"),
     };
+    let masks = match get_masks(args) {
+        Ok(m) => m,
+        Err(e) => return error_result(&e),
+    };
     let options = CaptureOptions {
         output_dir,
         display_id: get_u64(args, "display").map(|v| v as u32),
         format,
         quality,
+        masks,
     };
 
     match name {
@@ -454,6 +531,95 @@ mod tests {
                 assert_eq!(props["format"]["enum"], json!(["png", "jpeg"]));
             }
         }
+    }
+
+    #[test]
+    fn capture_tools_expose_masks() {
+        const IMAGE_CAPTURE_TOOLS: [&str; 4] = [
+            "capture_screen",
+            "capture_window",
+            "capture_region",
+            "capture_interactive",
+        ];
+        for t in tool_defs() {
+            if IMAGE_CAPTURE_TOOLS.contains(&t.name) {
+                let props = t.input_schema["properties"].as_object().unwrap();
+                assert!(props.contains_key("masks"), "{} sans masks", t.name);
+                let items = &props["masks"]["items"];
+                assert_eq!(items["properties"]["mode"]["enum"], json!(["pixelate", "black"]));
+                assert_eq!(
+                    items["required"],
+                    json!(["x", "y", "width", "height", "mode"])
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn valid_masks_are_accepted() {
+        let res = call_tool(
+            &FakeProvider,
+            "capture_screen",
+            &json!({
+                "masks": [
+                    { "x": 0, "y": 0, "width": 100, "height": 50, "mode": "pixelate" },
+                    { "x": 10, "y": 20, "width": 30, "height": 40, "mode": "black" }
+                ]
+            }),
+        );
+        assert_ne!(res.get("isError"), Some(&json!(true)));
+    }
+
+    #[test]
+    fn invalid_mask_mode_is_an_error() {
+        let res = call_tool(
+            &FakeProvider,
+            "capture_screen",
+            &json!({ "masks": [ { "x": 0, "y": 0, "width": 10, "height": 10, "mode": "blur" } ] }),
+        );
+        assert_eq!(res["isError"], true);
+        assert!(res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("mode de masquage inconnu"));
+    }
+
+    #[test]
+    fn mask_missing_mode_is_an_error() {
+        let res = call_tool(
+            &FakeProvider,
+            "capture_screen",
+            &json!({ "masks": [ { "x": 0, "y": 0, "width": 10, "height": 10 } ] }),
+        );
+        assert_eq!(res["isError"], true);
+        assert!(res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("mode"));
+    }
+
+    #[test]
+    fn mask_with_zero_size_is_an_error() {
+        let res = call_tool(
+            &FakeProvider,
+            "capture_screen",
+            &json!({ "masks": [ { "x": 0, "y": 0, "width": 0, "height": 10, "mode": "black" } ] }),
+        );
+        assert_eq!(res["isError"], true);
+        assert!(res["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains(">= 1"));
+    }
+
+    #[test]
+    fn masks_not_an_array_is_an_error() {
+        let res = call_tool(
+            &FakeProvider,
+            "capture_screen",
+            &json!({ "masks": { "x": 0 } }),
+        );
+        assert_eq!(res["isError"], true);
     }
 
     #[test]

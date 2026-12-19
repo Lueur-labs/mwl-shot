@@ -13,7 +13,7 @@ conçus pour rester minuscules et ne jamais rien envoyer sur le réseau.
 [![tests](https://github.com/Lueur-labs/mwl-shot/actions/workflows/tests.yml/badge.svg)](https://github.com/Lueur-labs/mwl-shot/actions/workflows/tests.yml)
 [![licence](https://img.shields.io/badge/licence-GPL--3.0-blue.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/langage-Rust-dea584.svg)](https://www.rust-lang.org/)
-[![plateformes](https://img.shields.io/badge/plateformes-macOS%20%7C%20Windows-8a8a8a.svg)](#roadmap-multi-plateforme)
+[![plateformes](https://img.shields.io/badge/plateformes-macOS%20%7C%20Windows%20%7C%20Linux-8a8a8a.svg)](#roadmap-multi-plateforme)
 
 <p align="center">
   <img src="mockups/overlay-capture.png" alt="Overlay de capture de mwl-shot" width="640" />
@@ -26,7 +26,7 @@ conçus pour rester minuscules et ne jamais rien envoyer sur le réseau.
 | Serveur MCP (binaire release) | **≈ 0,4 Mo** (moins d'1 Mo) | n'existe pas |
 | App de bureau | **quelques Mo** (Tauri) | ~150–200 Mo |
 | Cloud / téléversement | **aucun** | souvent requis |
-| Format de sortie | **PNG sans perte**, sur votre machine | variable |
+| Format de sortie | **PNG sans perte** (JPEG réglable en option), sur votre machine | variable |
 
 Trois convictions :
 
@@ -89,6 +89,8 @@ Sur macOS, le scrollback est lu via `osascript` (Terminal.app) ; sur Linux, via
 renvoie une erreur explicite. `last_capture` relit ce dossier pour renvoyer la capture
 la plus récente (chemin + image PNG), utile pour reprendre une session là où elle
 s'est arrêtée ; si aucune capture n'y figure, l'outil renvoie une erreur explicite.
+Pour l'instant, `capture_interactive` ne fonctionne que sur macOS : sur Windows et Linux,
+il renvoie une erreur explicite et il faut passer par `capture_region`.
 
 Par défaut, le format de sortie est le **PNG sans perte** (`image/png`). Les quatre outils
 de capture acceptent deux paramètres optionnels : `format` (`png` ou `jpeg`) et `quality`
@@ -127,7 +129,7 @@ machine).
 
 ```bash
 cargo build --release     # cœur + serveur MCP
-cargo test                # tests unitaires
+cargo test                # 70 tests unitaires (capture-core + capture-mcp)
 ```
 
 `default-members` = `capture-core` + `capture-mcp` : à la racine, `cargo build` et
@@ -207,7 +209,10 @@ Le trait `CaptureProvider` isole toute la logique spécifique à l'OS :
 
 1. **macOS** ✅ — `screencapture` / `osascript` (fait)
 2. **Windows** ✅ — provider natif via `Windows.Graphics.Capture` (crate `windows`), enregistré dans `platform.rs` (`capture_interactive` non supporté : pas de sélecteur WGC natif)
-3. **Linux** 🔜 — `grim` (Wayland) / `xcap` (X11) / portail XDG
+3. **Linux** ✅ — provider natif pur Rust, enregistré dans `platform.rs` : X11 via `x11rb`
+   (multi-écrans via randr), Wayland via le protocole `zwlr_screencopy_manager_v1`
+   (compositeurs wlroots) ; presse-papiers via `xclip` / `wl-copy`
+   (`capture_interactive` non supporté : pas de sélecteur système, utiliser `capture_region`)
 
 Pour ajouter une plateforme : implémenter `CaptureProvider` et l'ajouter à
 `provider_for()`. Le contrat des outils MCP reste identique, les clients IA ne voient

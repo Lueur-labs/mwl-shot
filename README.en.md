@@ -63,9 +63,38 @@ To test **real captures on macOS** (outside CI, on a Mac):
 ./scripts/test_capture_macos.sh
 ```
 
-## Using it as an MCP server (AI)
+## Download (GitHub releases)
+
+Each release (tag `v*`) publishes its artifacts on
+[the release page](https://github.com/Lueur-labs/mwl-shot/releases/latest):
+
+| Artifact | Content | Platform | Architecture |
+| --- | --- | --- | --- |
+| `mwl-shot_*_aarch64.dmg` | desktop app (installer) | macOS | arm64 (Apple Silicon) |
+| `mwl-shot_*_x64*.msi` | desktop app (installer) | Windows | x86_64 |
+| `capture-mcp-macos-aarch64.tar.gz` | standalone MCP server | macOS | arm64 (Apple Silicon) |
+| `capture-mcp-windows-x86_64.zip` | standalone MCP server | Windows | x86_64 |
+| `capture-mcp-linux-x86_64.tar.gz` | standalone MCP server | Linux | x86_64 |
+
+Direct download of the MCP server (Linux example):
 
 ```bash
+curl -LO https://github.com/Lueur-labs/mwl-shot/releases/latest/download/capture-mcp-linux-x86_64.tar.gz
+```
+
+## Using it as an MCP server (AI)
+
+The MCP server is a **self-contained binary** (no external runtime, ≈ 0.4 MB in release).
+Two ways to get it:
+
+```bash
+# 1. Prebuilt binary published in every release (recommended, no compilation needed)
+curl -LO https://github.com/Lueur-labs/mwl-shot/releases/latest/download/capture-mcp-macos-aarch64.tar.gz
+tar -xzf capture-mcp-macos-aarch64.tar.gz
+chmod +x capture-mcp
+mv capture-mcp /usr/local/bin/capture-mcp   # any directory on your PATH
+
+# 2. Build from source
 cargo run --release -p capture-mcp    # MCP server on stdio
 ```
 
@@ -75,11 +104,13 @@ Configuration for Claude Desktop (`~/Library/Application Support/Claude/claude_d
 {
   "mcpServers": {
     "capture": {
-      "command": "/ABSOLUTE/PATH/capture-mcp/target/release/capture-mcp"
+      "command": "/usr/local/bin/capture-mcp"
     }
   }
 }
 ```
+
+(or `/ABSOLUTE/PATH/capture-mcp/target/release/capture-mcp` after a local build)
 
 The MCP server is a self-contained binary (no Node dependency): it speaks JSON-RPC 2.0
 over stdio, one message per line.
@@ -154,6 +185,10 @@ The [`demo.yml`](.github/workflows/demo.yml) workflow (manual dispatch or `v*` t
 demo on a macOS runner and publishes the video as the `demo-mcp-ci` artifact.
 
 ## Running the app (Tauri UI)
+
+Without compiling: download the `.dmg` (macOS) or `.msi` (Windows) published in the
+[latest release](https://github.com/Lueur-labs/mwl-shot/releases/latest) (see the table
+above). Or from source:
 
 ```bash
 cargo tauri dev        # development mode

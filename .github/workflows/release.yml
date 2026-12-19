@@ -27,8 +27,18 @@ jobs:
           RUN_ID=$(gh run list --workflow installer-windows.yml --branch main --status success --limit 1 --json databaseId -q '.[0].databaseId')
           gh run download "$RUN_ID" -n capture-app-windows-msi --dir artifacts
           ls -lh artifacts/
+      - name: T\u00e9l\u00e9charger les binaires capture-mcp (dernier run mcp-binaries.yml r\u00e9ussi sur main)
+        run: |
+          RUN_ID=$(gh run list --workflow mcp-binaries.yml --branch main --status success --limit 1 --json databaseId -q '.[0].databaseId')
+          gh run download "$RUN_ID" --dir artifacts
+          ls -lh artifacts/
+      - name: Aplatir les artefacts t\u00e9l\u00e9charg\u00e9s
+        run: |
+          find artifacts -mindepth 2 -type f -exec mv -t artifacts/ {} +
+          find artifacts -mindepth 1 -type d -empty -delete
+          ls -lh artifacts/
       - name: Cr\u00e9er la GitHub Release avec les artefacts
         run: |
-          gh release create "$GITHUB_REF_NAME" artifacts/*.dmg artifacts/*.msi \
+          gh release create "$GITHUB_REF_NAME" artifacts/* \
             --title "$GITHUB_REF_NAME" \
             --generate-notes

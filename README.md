@@ -70,7 +70,7 @@ Node, aucun port ouvert, aucun accès réseau.
 | `capture_screen` | Capture l'écran complet (ou un écran donné via `display`) |
 | `capture_window` | Capture une fenêtre via son `windowId` |
 | `capture_region` | Capture une zone `{x, y, width, height}` |
-| `capture_interactive` | Capture interactive (sélection manuelle à l'écran) |
+| `capture_interactive` | Capture interactive (sélection manuelle à l'écran : `screencapture -i` sur macOS, sélecteur de zone puis `capture_region` sur Windows/Linux — voir ADR 0008) |
 | `capture_terminal` | Renvoie le scrollback du terminal actif en **texte brut** (bien plus léger qu'une image) |
 | `list_windows` | Liste les fenêtres visibles avec leurs identifiants |
 | `list_displays` | Liste les écrans disponibles |
@@ -89,14 +89,49 @@ Sur macOS, le scrollback est lu via `osascript` (Terminal.app) ; sur Linux, via
 renvoie une erreur explicite. `last_capture` relit ce dossier pour renvoyer la capture
 la plus récente (chemin + image PNG), utile pour reprendre une session là où elle
 s'est arrêtée ; si aucune capture n'y figure, l'outil renvoie une erreur explicite.
-Pour l'instant, `capture_interactive` ne fonctionne que sur macOS : sur Windows et Linux,
-il renvoie une erreur explicite et il faut passer par `capture_region`.
 
 Par défaut, le format de sortie est le **PNG sans perte** (`image/png`). Les quatre outils
 de capture acceptent deux paramètres optionnels : `format` (`png` ou `jpeg`) et `quality`
 (entier 1–100, défaut 80, seul le JPEG l'utilise). Avec `format: "jpeg"`, la capture est
 enregistrée en `.jpg` (fichier plus léger, compression avec perte) et renvoyée en
 `image/jpeg`.
+
+### Masquage irréversible de zones
+
+Les quatre outils de capture image (`capture_screen`, `capture_window`, `capture_region`,
+`capture_interactive`) acceptent un paramètre optionnel `masks` : un tableau de zones
+`{x, y, width, height, mode}`, en pixels dans l'image capturée (origine en haut à gauche).
+Deux modes : `pixelate` (mosaïque irréversible par blocs de 16 px, chaque bloc réduit à sa
+couleur moyenne) et `black` (noir opaque).
+
+Le masquage est appliqué **avant toute sortie** : écriture du fichier, retour base64 MCP et
+copie dans le presse-papiers dérivent du même fichier déjà masqué. **Aucun pixel d'origine
+des zones masquées n'est conservé**, et aucun paramètre permettant de les reconstruire n'est
+stocké (voir `docs/audit-floutage-non-reversibilite.md` et l'ADR 0008). Les zones sont
+recadrées dans les bornes de l'image ; une zone hors image est ignorée.
+
+```json
+{
+  "masks": [
+    { "x": 100, "y": 200, "width": 300, "height": 80, "mode": "pixelate" },
+    { "x": 0, "y": 0, "width": 200, "height": 40, "mode": "black" }
+  ]
+}
+```
+
+## Démo réelle (20 à 30 secondes)
+
+```bash
+./scripts/demo_mcp_capture.sh          # sur macOS, autorisation « Enregistrement d'écran » requise
+```
+
+Produit `demo/demo-mcp-capture.mov` : une **vraie vidéo d'écran** (pas une maquette) de 20 à
+30 s qui montre, dans l'ordre : le déclenchement d'une capture depuis un client MCP (échange
+JSON-RPC `initialize` → `tools/list` → `tools/call capture_screen` sur stdio, comme le ferait une
+IA), la capture de l'écran, l'image renvoyée en base64 décodée puis ouverte, et son
+enregistrement local dans `~/Pictures/Captures-MCP/` (listé, puis ouvert dans le Finder).
+Le workflow [`demo.yml`](.github/workflows/demo.yml) (lancement manuel ou tag `v*`) rejoue cette
+démo sur un runner macOS et publie la vidéo en artifact `demo-mcp-ci`.
 
 ## Lancer l'application (UI Tauri)
 
@@ -129,7 +164,7 @@ machine).
 
 ```bash
 cargo build --release     # cœur + serveur MCP
-cargo test                # 70 tests unitaires (capture-core + capture-mcp)
+cargo test                # 98 tests unitaires (capture-core + capture-mcp)
 ```
 
 `default-members` = `capture-core` + `capture-mcp` : à la racine, `cargo build` et
@@ -208,15 +243,23 @@ action « Ouvrir le dossier » pour ouvrir le dossier de sortie dans le Finder/E
 Le trait `CaptureProvider` isole toute la logique spécifique à l'OS :
 
 1. **macOS** ✅ — `screencapture` / `osascript` (fait)
-2. **Windows** ✅ — provider natif via `Windows.Graphics.Capture` (crate `windows`), enregistré dans `platform.rs` (`capture_interactive` non supporté : pas de sélecteur WGC natif)
-3. **Linux** ✅ — provider natif pur Rust, enregistré dans `platform.rs` : X11 via `x11rb`
-   (multi-écrans via randr), Wayland via le protocole `zwlr_screencopy_manager_v1`
-   (compositeurs wlroots) ; presse-papiers via `xclip` / `wl-copy`
-   (`capture_interactive` non supporté : pas de sélecteur système, utiliser `capture_region`)
+2. **Windows** ✅ — provider natif via `Windows.Graphics.Capture` (crate `windows`), enregistré dans `platform.rs`. `capture_interactive` : overlay de sélection WinForms (script PowerShell embarqué) qui renvoie la zone, capturée ensuite via `capture_region` (Réf. ADR 0008)
+3. **Linux** ✅ — provider natif pur Rust (`x11rb` pour X11 ; `wayland-client` + `zwlr_screencopy_manager_v1` pour Wayland wlroots), enregistré dans `platform.rs` (Réf. ADR 0002). `capture_interactive` : sélecteur externe `slop` (X11) / `slurp` (Wayland) puis `capture_region` (Réf. ADR 0008)
 
 Pour ajouter une plateforme : implémenter `CaptureProvider` et l'ajouter à
 `provider_for()`. Le contrat des outils MCP reste identique, les clients IA ne voient
 aucune différence.
+
+Limitations restantes :
+
+- **Wayland non wlroots** (GNOME, KDE natifs) : pas de `zwlr_screencopy_manager_v1`, la
+  capture renvoie une erreur explicite (portail XDG envisagé, écarté pour l'instant — ADR 0002) ;
+- **`capture_window` / `list_windows`** : X11 uniquement (Wayland n'expose pas de liste de
+  fenêtres standard) ;
+- **`capture_interactive` sous Linux** requiert `slop` (X11) ou `slurp` (Wayland) installé ;
+  sinon l'outil renvoie une erreur explicite invitant à utiliser `capture_region` ;
+- une **zone à cheval sur plusieurs écrans** est rognée à l'écran contenant son origine
+  (même comportement que `capture_region`).
 
 ## Pour les entreprises
 

@@ -15,7 +15,7 @@ cargo clippy --all-targets -- -D warnings # bloquant en CI (audit.yml)
 cargo audit                               # audit RUSTSEC des dépendances, bloquant en CI (audit.yml)
 cargo deny check licenses                 # licences des dépendances, bloquant en CI (deny.toml)
 cargo machete                             # dépendances inutilisées, bloquant en CI (audit.yml)
-cargo test                                # 70 tests unitaires, capture-core + capture-mcp
+cargo test                                # 98 tests unitaires, capture-core + capture-mcp
 cargo build --release -p capture-mcp
 ./scripts/test_capture_macos.sh           # captures réelles, macOS uniquement
 cargo tauri dev                           # interface Tauri, hors CI

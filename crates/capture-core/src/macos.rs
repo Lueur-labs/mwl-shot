@@ -111,7 +111,7 @@ impl CaptureProvider for MacOsCaptureProvider {
             build_capture_file_path(options.output_dir.as_deref(), "ecran", OutputFormat::Png)?;
         let args = args_for_full_screen(file.to_str().unwrap_or_default(), options.display_id);
         run_command("screencapture", &args)?;
-        finalize_capture(file, options.format, options.quality)
+        finalize_capture(file, options)
     }
 
     fn capture_window(
@@ -123,7 +123,7 @@ impl CaptureProvider for MacOsCaptureProvider {
             build_capture_file_path(options.output_dir.as_deref(), "fenetre", OutputFormat::Png)?;
         let args = args_for_window(window_id, file.to_str().unwrap_or_default());
         run_command("screencapture", &args)?;
-        finalize_capture(file, options.format, options.quality)
+        finalize_capture(file, options)
     }
 
     fn capture_region(
@@ -135,7 +135,7 @@ impl CaptureProvider for MacOsCaptureProvider {
             build_capture_file_path(options.output_dir.as_deref(), "zone", OutputFormat::Png)?;
         let args = args_for_region(rect, file.to_str().unwrap_or_default());
         run_command("screencapture", &args)?;
-        finalize_capture(file, options.format, options.quality)
+        finalize_capture(file, options)
     }
 
     fn capture_interactive(&self, options: &CaptureOptions) -> CaptureResultT<CaptureResult> {
@@ -146,7 +146,7 @@ impl CaptureProvider for MacOsCaptureProvider {
         )?;
         let args = args_for_interactive(file.to_str().unwrap_or_default());
         run_command("screencapture", &args)?;
-        finalize_capture(file, options.format, options.quality)
+        finalize_capture(file, options)
     }
 
     fn list_displays(&self) -> CaptureResultT<Vec<DisplayInfo>> {

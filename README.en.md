@@ -51,7 +51,7 @@ present natively on macOS).
 
 ```bash
 cargo build --release     # core + MCP server
-cargo test                # 70 unit tests (capture-core + capture-mcp)
+cargo test                # 98 unit tests (capture-core + capture-mcp)
 ```
 
 Tests run **automatically** on every push/PR to `main`
@@ -91,7 +91,7 @@ over stdio, one message per line.
 | `capture_screen` | Capture the full screen (or a given display via `display`) |
 | `capture_window` | Capture a window via its `windowId` |
 | `capture_region` | Capture a region `{x, y, width, height}` |
-| `capture_interactive` | Interactive capture (manual on-screen selection) |
+| `capture_interactive` | Interactive capture (manual on-screen selection: `screencapture -i` on macOS, region picker then `capture_region` on Windows/Linux — see ADR 0008) |
 | `capture_terminal` | Returns the active terminal's scrollback as **plain text** (much lighter than an image) |
 | `list_windows` | List visible windows with their identifiers |
 | `list_displays` | List available displays |
@@ -115,8 +115,43 @@ accept two optional parameters: `format` (`png` or `jpeg`) and `quality` (intege
 default 80, JPEG only). With `format: "jpeg"`, the capture is saved as `.jpg` (lighter
 file, lossy compression) and returned as `image/jpeg`.
 
-For now, `capture_interactive` only works on macOS: on Windows and Linux it returns an
-explicit error; use `capture_region`.
+
+### Irreversible masking of regions
+
+The four image capture tools (`capture_screen`, `capture_window`, `capture_region`,
+`capture_interactive`) accept an optional `masks` parameter: an array of regions
+`{x, y, width, height, mode}`, in pixels of the captured image (origin at the top left).
+Two modes: `pixelate` (irreversible mosaic in 16 px blocks, each block reduced to its
+average color) and `black` (opaque black).
+
+Masking is applied **before any output**: the written file, the base64 MCP return and the
+clipboard copy all derive from the same already-masked file. **No original pixel of a
+masked region is kept**, and no parameter allowing to reconstruct them is stored (see
+`docs/audit-floutage-non-reversibilite.md` and ADR 0008). Regions are clamped to the image
+bounds; a region outside the image is ignored.
+
+```json
+{
+  "masks": [
+    { "x": 100, "y": 200, "width": 300, "height": 80, "mode": "pixelate" },
+    { "x": 0, "y": 0, "width": 200, "height": 40, "mode": "black" }
+  ]
+}
+```
+
+## Real demo (20 to 30 seconds)
+
+```bash
+./scripts/demo_mcp_capture.sh          # on macOS, requires the "Screen Recording" permission
+```
+
+Produces `demo/demo-mcp-capture.mov`: a **real screen recording** (not a mockup) of 20 to 30 s
+showing, in order: a capture triggered from an MCP client (the JSON-RPC
+`initialize` → `tools/list` → `tools/call capture_screen` exchange over stdio, as an AI would
+do), the screen capture itself, the returned image (base64-decoded, then opened), and its local
+save in `~/Pictures/Captures-MCP/` (listed, then opened in Finder).
+The [`demo.yml`](.github/workflows/demo.yml) workflow (manual dispatch or `v*` tag) replays this
+demo on a macOS runner and publishes the video as the `demo-mcp-ci` artifact.
 
 ## Running the app (Tauri UI)
 
@@ -147,11 +182,18 @@ tools (`capture_window`, `capture_region`).
 The `CaptureProvider` trait isolates all OS-specific logic:
 
 1. **macOS** ✅ — `screencapture` / `osascript` (done)
-2. **Windows** ✅ — native provider via `Windows.Graphics.Capture` (crate `windows`), registered in `platform.rs` (`capture_interactive` not supported: no native WGC picker)
-3. **Linux** ✅ — native pure-Rust provider, registered in `platform.rs`: X11 via `x11rb`
-   (multi-display via randr), Wayland via the `zwlr_screencopy_manager_v1` protocol
-   (wlroots compositors); clipboard via `xclip` / `wl-copy` (`capture_interactive` not
-   supported: no system picker, use `capture_region`)
+2. **Windows** ✅ — native provider via `Windows.Graphics.Capture` (crate `windows`), registered in `platform.rs`. `capture_interactive`: WinForms selection overlay (embedded PowerShell script) returns the region, captured via `capture_region` (ref. ADR 0008)
+3. **Linux** ✅ — pure-Rust native provider (`x11rb` for X11; `wayland-client` + `zwlr_screencopy_manager_v1` for wlroots Wayland), registered in `platform.rs` (ref. ADR 0002). `capture_interactive`: external picker `slop` (X11) / `slurp` (Wayland), then `capture_region` (ref. ADR 0008)
 
 To add a platform: implement `CaptureProvider` and register it in `provider_for()`.
 The MCP tool contract stays identical, AI clients see no difference.
+
+Remaining limitations:
+
+- **Non-wlroots Wayland** (GNOME, KDE native): no `zwlr_screencopy_manager_v1`, capture
+  returns an explicit error (XDG portal considered, rejected for now — ADR 0002) ;
+- **`capture_window` / `list_windows`**: X11 only (Wayland has no standard window list) ;
+- **`capture_interactive` on Linux** requires `slop` (X11) or `slurp` (Wayland) to be
+  installed; otherwise the tool returns an explicit error pointing to `capture_region` ;
+- a **region spanning several screens** is cropped to the screen containing its origin
+  (same behavior as `capture_region`).

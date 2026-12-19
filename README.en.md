@@ -14,8 +14,7 @@ The app lives in the menu bar (tray) and triggers captures through the MCP tools
 
 (Real captures from the macOS CI runner remain downloadable as the `captures-macos-ci` artifact.)
 
-- **Platform v1: macOS** (via `screencapture` / `osascript` / `system_profiler`, no native code required)
-- **Roadmap: remaining Linux** (see below)
+- **Platforms: macOS, Windows and Linux** (see the multi-platform roadmap below)
 - **Sizes**: MCP server ≈ 0.4 MB (release); Tauri app ≈ a few MB (vs ~150-200 MB with Electron)
 
 ## Architecture (Rust workspace)
@@ -25,12 +24,12 @@ crates/
 ├── capture-core/    Library: CaptureProvider trait + per-OS providers + file output
 │   ├── provider.rs      CaptureProvider contract (synchronous, Send + Sync)
 │   ├── macos.rs         macOS provider (screencapture / osascript JXA / system_profiler)
-│   ├── platform.rs      Platform registry (darwin supported, win32/linux next)
+│   ├── platform.rs      Platform registry (macOS, Windows, Linux supported)
 │   ├── output.rs        Output directory + timestamped file names
 │   └── types.rs         Rect, WindowInfo, DisplayInfo, CaptureResult…
 ├── capture-mcp/     MCP server binary: JSON-RPC 2.0 over stdio, zero external runtime
 │   ├── server.rs        Protocol loop (initialize, tools/list, tools/call, ping, JSON-RPC errors)
-│   └── tools.rs         The 7 MCP tools + handlers
+│   └── tools.rs         The 8 MCP tools + handlers
 └── capture-app/     Tauri desktop app (window + tray), shares capture-core
     └── frontend/    Minimal UI (vanilla JS, window.__TAURI__)
 ```
@@ -89,7 +88,7 @@ over stdio, one message per line.
 | `capture_screen` | Capture the full screen (or a given display via `display`) |
 | `capture_window` | Capture a window via its `windowId` |
 | `capture_region` | Capture a region `{x, y, width, height}` |
-| `capture_interactive` | Interactive capture (manual on-screen selection) |
+| `capture_interactive` | Interactive capture (manual on-screen selection: `screencapture -i` on macOS, region picker then `capture_region` on Windows/Linux — see ADR 0008) |
 | `capture_terminal` | Returns the active terminal's scrollback as **plain text** (much lighter than an image) |
 | `list_windows` | List visible windows with their identifiers |
 | `list_displays` | List available displays |
@@ -131,8 +130,18 @@ tools (`capture_window`, `capture_region`).
 The `CaptureProvider` trait isolates all OS-specific logic:
 
 1. **macOS** ✅ — `screencapture` / `osascript` (done)
-2. **Windows** ✅ — native provider via `Windows.Graphics.Capture` (crate `windows`), registered in `platform.rs` (`capture_interactive` not supported: no native WGC picker)
-3. **Linux** 🔜 — `grim` (Wayland) / `xcap` (X11) / XDG portal
+2. **Windows** ✅ — native provider via `Windows.Graphics.Capture` (crate `windows`), registered in `platform.rs`. `capture_interactive`: WinForms selection overlay (embedded PowerShell script) returns the region, captured via `capture_region` (ref. ADR 0008)
+3. **Linux** ✅ — pure-Rust native provider (`x11rb` for X11; `wayland-client` + `zwlr_screencopy_manager_v1` for wlroots Wayland), registered in `platform.rs` (ref. ADR 0002). `capture_interactive`: external picker `slop` (X11) / `slurp` (Wayland), then `capture_region` (ref. ADR 0008)
 
 To add a platform: implement `CaptureProvider` and register it in `provider_for()`.
 The MCP tool contract stays identical, AI clients see no difference.
+
+Remaining limitations:
+
+- **Non-wlroots Wayland** (GNOME, KDE native): no `zwlr_screencopy_manager_v1`, capture
+  returns an explicit error (XDG portal considered, rejected for now — ADR 0002) ;
+- **`capture_window` / `list_windows`**: X11 only (Wayland has no standard window list) ;
+- **`capture_interactive` on Linux** requires `slop` (X11) or `slurp` (Wayland) to be
+  installed; otherwise the tool returns an explicit error pointing to `capture_region` ;
+- a **region spanning several screens** is cropped to the screen containing its origin
+  (same behavior as `capture_region`).

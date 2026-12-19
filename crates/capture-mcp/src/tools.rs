@@ -368,8 +368,9 @@ mod tests {
         }
         fn capture_full_screen(&self, o: &CaptureOptions) -> Result<CaptureResult, CaptureError> {
             let path = std::env::temp_dir().join(format!(
-                "capture-mcp-test-{}.{}",
+                "capture-mcp-test-{}-{}.{}",
                 std::process::id(),
+                std::thread::current().name().unwrap_or("test"),
                 o.format.extension()
             ));
             std::fs::write(&path, PNG_1PX).unwrap();

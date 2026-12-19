@@ -80,7 +80,9 @@ Appliqué **avant toute sortie** — aucun pixel d'origine conservé, données i
 ## 🎬 Démo réelle (20–30 s)
 
 <p align="center">
-  <img src="https://github.com/Lueur-labs/mwl-shot/releases/latest/download/demo-mcp-capture.gif" alt="Démo mwl-shot : capture déclenchée par une IA" width="480" />
+  <img src="mockups/overlay-capture.png" alt="Démo mwl-shot : capture déclenchée par une IA" width="480" />
+
+> 🎬 Un **GIF animé** de la démo (20–30 s) est publié dans chaque release : `releases/latest/download/demo-mcp-capture.gif`
 </p>
 
 Vraie capture filmée : déclenchement MCP → capture d'écran → image retournée à l'IA → fichier local.

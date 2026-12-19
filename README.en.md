@@ -80,7 +80,9 @@ Applied **before any output** — no original pixel kept, data unrecoverable.
 ## 🎬 Real demo (20–30 s)
 
 <p align="center">
-  <img src="https://github.com/Lueur-labs/mwl-shot/releases/latest/download/demo-mcp-capture.gif" alt="mwl-shot demo: AI-triggered screen capture" width="480" />
+  <img src="mockups/overlay-capture.png" alt="mwl-shot demo: AI-triggered screen capture" width="480" />
+
+> 🎬 An **animated GIF** of the demo (20–30 s) is published in every release: `releases/latest/download/demo-mcp-capture.gif`
 </p>
 
 Real filmed capture: MCP trigger → screen capture → image returned to the AI → local file.

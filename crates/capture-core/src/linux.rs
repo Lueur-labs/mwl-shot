@@ -2,8 +2,8 @@ use crate::encode::finalize_capture;
 use crate::output::{build_capture_file_path, build_output_file_path};
 use crate::provider::{CaptureError, CaptureProvider, CaptureResultT};
 use crate::types::{
-    last_lines, CaptureOptions, CaptureResult, DisplayInfo, OutputFormat, Rect, TerminalCapture,
-    TerminalOptions, WindowInfo, CAPTURE_MIME_TYPE,
+    last_lines, parse_rect_output, CaptureOptions, CaptureResult, DisplayInfo, OutputFormat, Rect,
+    TerminalCapture, TerminalOptions, WindowInfo, CAPTURE_MIME_TYPE,
 };
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -15,6 +15,55 @@ fn clipboard_program(session: Session) -> &'static str {
         Session::X11 => "xclip",
         Session::Wayland => "wl-copy",
     }
+}
+
+/// Sélecteur de zone interactif externe selon la session : `slop` sous X11,
+/// `slurp` sous Wayland (compositeurs wlroots, comme le screencopy).
+///
+/// Les deux acceptent `-f` pour imprimer la géométrie choisie ; on demande le
+/// format « %x %y %w %h » (quatre nombres séparés par des espaces, coordonnées
+/// globales) pour un parsing trivial et robuste aux coordonnées négatives.
+fn selector_program(session: Session) -> (&'static str, &'static str) {
+    match session {
+        Session::X11 => ("slop", "%x %y %w %h"),
+        Session::Wayland => ("slurp", "%x %y %w %h"),
+    }
+}
+
+/// Lance le sélecteur interactif de la session et renvoie la zone choisie en
+/// coordonnées globales de l'écran.
+///
+/// Erreurs explicites (pas de panique) : sélecteur non installé, sélecteur
+/// qui échoue (ex. compositeur sans protocole de sélection), ou sélection
+/// annulée par l'utilisateur (sortie vide).
+fn select_region_interactive(session: Session) -> CaptureResultT<Rect> {
+    let (program, format) = selector_program(session);
+    let output = Command::new(program)
+        .args(["-f", format])
+        .output()
+        .map_err(|e| {
+            if e.kind() == std::io::ErrorKind::NotFound {
+                CaptureError::Parse(format!(
+                    "sélecteur interactif « {program} » introuvable : l'installer pour la \
+                     sélection manuelle (paquet {program}), ou utiliser capture_region"
+                ))
+            } else {
+                CaptureError::Io(e)
+            }
+        })?;
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    if let Some(rect) = parse_rect_output(&stdout) {
+        return Ok(rect);
+    }
+    if !output.status.success() {
+        return Err(CaptureError::CommandFailed {
+            command: program.to_string(),
+            stderr: String::from_utf8_lossy(&output.stderr).trim().to_string(),
+        });
+    }
+    Err(CaptureError::Parse(
+        "sélection interactive annulée par l'utilisateur (aucune zone choisie)".to_string(),
+    ))
 }
 
 fn copy_to_clipboard_cmd(session: Session, file_path: &str) -> CaptureResultT<()> {
@@ -169,7 +218,7 @@ fn finish(
     // Le PNG (sans perte) est toujours écrit d'abord ; le JPEG demandé en option
     // est produit par transcodage (voir `encode::finalize_capture`).
     write_png_rgba(file, width, height, rgba)?;
-    finalize_capture(file.to_path_buf(), options.format, options.quality)
+    finalize_capture(file.to_path_buf(), options)
 }
 
 fn clamp_to_i16(v: i64) -> i16 {
@@ -965,10 +1014,13 @@ impl CaptureProvider for LinuxCaptureProvider {
         }
     }
 
-    fn capture_interactive(&self, _options: &CaptureOptions) -> CaptureResultT<CaptureResult> {
-        Err(CaptureError::Parse(
-            "capture_interactive non supportée sur Linux natif (pas de sélecteur système) : utiliser capture_region".to_string(),
-        ))
+    fn capture_interactive(&self, options: &CaptureOptions) -> CaptureResultT<CaptureResult> {
+        // Sélection manuelle via l'outil externe de la session (slop/slurp),
+        // puis capture de la zone choisie : on réutilise capture_region, qui
+        // gère le multi-écrans et le format de sortie demandé (PNG/JPEG).
+        let session = detect_session();
+        let rect = select_region_interactive(session)?;
+        self.capture_region(rect, options)
     }
 
     fn list_displays(&self) -> CaptureResultT<Vec<DisplayInfo>> {
@@ -1045,6 +1097,24 @@ mod tests {
     fn clipboard_program_depends_on_session() {
         assert_eq!(clipboard_program(Session::X11), "xclip");
         assert_eq!(clipboard_program(Session::Wayland), "wl-copy");
+    }
+
+    #[test]
+    fn selector_program_depends_on_session() {
+        assert_eq!(selector_program(Session::X11), ("slop", "%x %y %w %h"));
+        assert_eq!(selector_program(Session::Wayland), ("slurp", "%x %y %w %h"));
+    }
+
+    #[test]
+    fn selecteur_imprime_quatre_nombres_separes_par_des_espaces() {
+        // Le format demandé doit rester parsable par parse_rect_output,
+        // y compris avec des coordonnées négatives (écran secondaire).
+        let (_, format) = selector_program(Session::X11);
+        assert_eq!(format, "%x %y %w %h");
+        let rect = crate::types::parse_rect_output("-1920 30 1920 1080\n").unwrap();
+        assert_eq!(rect.x, -1920);
+        assert_eq!(rect.width, 1920);
+        assert_eq!(rect.height, 1080);
     }
 
     #[test]

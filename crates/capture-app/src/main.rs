@@ -159,6 +159,7 @@ fn options_from_settings(state: &AppState) -> CaptureOptions {
     CaptureOptions {
         output_dir,
         display_id: None,
+        ..Default::default()
     }
 }
 

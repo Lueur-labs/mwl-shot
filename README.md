@@ -10,6 +10,16 @@
 Une app de barre de menu (Tauri) + un serveur **MCP** (Model Context Protocol) en **Rust**,
 conçus pour rester minuscules et ne jamais rien envoyer sur le réseau.
 
+<p align="center">
+  🍎 <strong>macOS</strong> &nbsp;·&nbsp; 🪟 <strong>Windows</strong> &nbsp;·&nbsp; 🐧 <strong>Linux</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Lueur-labs/mwl-shot/releases/latest"><strong>⬇️ Télécharger la dernière release</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/Lueur-labs/mwl-shot/releases">📦 Toutes les releases</a>
+</p>
+
 [![tests](https://github.com/Lueur-labs/mwl-shot/actions/workflows/tests.yml/badge.svg)](https://github.com/Lueur-labs/mwl-shot/actions/workflows/tests.yml)
 [![licence](https://img.shields.io/badge/licence-GPL--3.0-blue.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/langage-Rust-dea584.svg)](https://www.rust-lang.org/)
@@ -40,6 +50,18 @@ Trois convictions :
 - **Connecté aux IA.** Le serveur MCP expose 8 outils utilisables par Claude Desktop,
   Hermès ou tout client MCP : l'IA déclenche la capture et reçoit l'image directement
   en base64, sans passer par un service externe.
+
+## 🖥️ Disponible sur macOS, Windows et Linux
+
+| Plateforme | Statut | Provider |
+| --- | --- | --- |
+| 🍎 **macOS** (Apple Silicon) | ✅ | `screencapture` / `osascript` |
+| 🪟 **Windows** (x86_64) | ✅ | WGC (crate `windows`) |
+| 🐧 **Linux** (x86_64) | ✅ | Pur Rust : X11 via `x11rb`, Wayland wlroots via `zwlr_screencopy_manager_v1` |
+
+L'app Tauri vit dans la barre de menu (tray) sur les trois OS, avec le raccourci global
+**⌘⇧4** (macOS) / **Ctrl+⇧+4** (Windows, Linux), les miniatures des 5 dernières captures
+et la copie automatique dans le presse-papiers.
 
 ## Télécharger (releases GitHub)
 

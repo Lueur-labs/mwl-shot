@@ -35,6 +35,11 @@ jobs:
 
   cargo-test-windows:
     runs-on: windows-latest
+    env:
+      # Tests en série : plusieurs tests modifient des variables d'environnement
+      # globales (CAPTURE_OUTPUT_DIR, CAPTURE_DEFAULT_MODE) — en parallèle,
+      # cela provoque des race conditions qui font échouer le job sur Windows.
+      RUST_TEST_THREADS: "1"
     steps:
       - name: Checkout (dépôt au format sha256)
         shell: bash

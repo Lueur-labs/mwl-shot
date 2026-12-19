@@ -93,6 +93,11 @@ mod tests {
 
     #[test]
     fn env_var_overrides_default_mode() {
+        // Mutex pour éviter les race conditions avec les autres tests qui
+        // lisent CAPTURE_DEFAULT_MODE (les tests Rust tournent en parallèle).
+        static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _guard = ENV_LOCK.lock().unwrap();
+
         env::set_var(CAPTURE_DEFAULT_MODE_ENV, "selection");
         assert_eq!(resolve_default_mode(), CaptureMode::Selection);
         env::set_var(CAPTURE_DEFAULT_MODE_ENV, "fenêtre");

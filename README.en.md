@@ -2,12 +2,44 @@
 
 🇫🇷 Ce document est en anglais — lire la [version française](README.md).
 
+<p align="center">
+  <img src="mockups/logo-cadre-noir.svg" alt="mwl-shot" width="110" />
+</p>
+
+**100 % local screen capture, for humans and for AI.**
+A menu-bar app (Tauri) + an **MCP** (Model Context Protocol) server in **Rust**,
+designed to stay tiny and never send anything over the network.
+
+<p align="center">
+  🍎 <strong>macOS</strong> &nbsp;·&nbsp; 🪟 <strong>Windows</strong> &nbsp;·&nbsp; 🐧 <strong>Linux</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Lueur-labs/mwl-shot/releases/latest"><strong>⬇️ Download latest release</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/Lueur-labs/mwl-shot/releases">📦 All releases</a>
+</p>
+
 [![tests](https://github.com/Lueur-labs/mwl-shot/actions/workflows/tests.yml/badge.svg)](https://github.com/Lueur-labs/mwl-shot/actions/workflows/tests.yml)
 [![platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-8a8a8a.svg)](#multi-platform-roadmap)
+[![licence](https://img.shields.io/badge/licence-GPL--3.0-blue.svg)](LICENSE)
+[![Rust](https://img.shields.io/badge/langage-Rust-dea584.svg)](https://www.rust-lang.org/)
 
 **MCP-compatible** (Model Context Protocol) screen capture application, written in **Rust**
 to be as lightweight as possible: an AI assistant (Claude Desktop, etc.) can trigger
 captures and receive the images directly.
+
+## 🖥️ Available on macOS, Windows and Linux
+
+| Platform | Status | Provider |
+| --- | --- | --- |
+| 🍎 **macOS** (Apple Silicon) | ✅ | `screencapture` / `osascript` |
+| 🪟 **Windows** (x86_64) | ✅ | WGC (crate `windows`) |
+| 🐧 **Linux** (x86_64) | ✅ | Pure Rust: X11 via `x11rb`, Wayland wlroots via `zwlr_screencopy_manager_v1` |
+
+The Tauri app lives in the menu bar (tray) on all three OSes, with the global shortcut
+**⌘⇧4** (macOS) / **Ctrl+⇧+4** (Windows, Linux), thumbnails of the 5 latest captures
+and automatic clipboard copy.
 
 ## Overview
 

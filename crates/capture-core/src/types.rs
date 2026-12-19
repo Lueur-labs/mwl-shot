@@ -106,6 +106,45 @@ pub struct TerminalCapture {
     pub text: String,
 }
 
+/// Parse une ligne « x y largeur hauteur » en `Rect`.
+///
+/// C'est le format imprimé par les sélecteurs de zone interactifs
+/// (`slop`/`slurp` sous Linux, overlay PowerShell sous Windows) avec le format
+/// `%x %y %w %h` : quatre nombres séparés par des espaces, coordonnées
+/// globales de l'écran (x et y peuvent être négatifs, multi-écrans).
+pub fn parse_rect_line(line: &str) -> Option<Rect> {
+    let parts: Vec<&str> = line.split_whitespace().collect();
+    if parts.len() != 4 {
+        return None;
+    }
+    let x = parts[0].parse::<i64>().ok()?;
+    let y = parts[1].parse::<i64>().ok()?;
+    let width = parts[2].parse::<u32>().ok()?;
+    let height = parts[3].parse::<u32>().ok()?;
+    if width == 0 || height == 0 {
+        return None;
+    }
+    Some(Rect {
+        x,
+        y,
+        width,
+        height,
+    })
+}
+
+/// Dernière ligne non vide d'une sortie standard, parsée en `Rect`.
+///
+/// `None` quand la sortie est vide (sélection annulée par l'utilisateur)
+/// ou ne contient aucune géométrie valide.
+pub fn parse_rect_output(stdout: &str) -> Option<Rect> {
+    stdout
+        .lines()
+        .rev()
+        .map(str::trim)
+        .find(|line| !line.is_empty())
+        .and_then(parse_rect_line)
+}
+
 /// Garde les `max` dernières lignes d'un texte (la fin du scrollback est la
 /// partie la plus utile pour un agent). Retourne une chaîne normalisée sans
 /// saut de ligne final.
@@ -194,5 +233,51 @@ mod tests {
     #[test]
     fn last_lines_texte_vide() {
         assert_eq!(last_lines("", 5), "");
+    }
+
+    #[test]
+    fn parse_rect_line_valide() {
+        let r = parse_rect_line("100 200 800 600").unwrap();
+        assert_eq!(
+            r,
+            Rect {
+                x: 100,
+                y: 200,
+                width: 800,
+                height: 600
+            }
+        );
+    }
+
+    #[test]
+    fn parse_rect_line_accepte_coordonnees_negatives() {
+        // Écran secondaire à gauche de l'écran principal.
+        let r = parse_rect_line("-1920 0 1920 1080").unwrap();
+        assert_eq!(r.x, -1920);
+        assert_eq!(r.width, 1920);
+    }
+
+    #[test]
+    fn parse_rect_line_rejette_les_cas_invalides() {
+        assert!(parse_rect_line("").is_none());
+        assert!(parse_rect_line("100 200 800").is_none());
+        assert!(parse_rect_line("100 200 800 600 extra").is_none());
+        assert!(parse_rect_line("100 200 0 600").is_none(), "largeur nulle");
+        assert!(
+            parse_rect_line("100 200 800 -5").is_none(),
+            "hauteur négative"
+        );
+        assert!(parse_rect_line("a b c d").is_none());
+    }
+
+    #[test]
+    fn parse_rect_output_prend_la_derniere_ligne_non_vide() {
+        assert_eq!(
+            parse_rect_output("\n100 200 800 600\n"),
+            parse_rect_line("100 200 800 600")
+        );
+        assert!(parse_rect_output("").is_none(), "sortie vide = annulation");
+        assert!(parse_rect_output("\n  \n").is_none());
+        assert!(parse_rect_output("pas une géométrie").is_none());
     }
 }

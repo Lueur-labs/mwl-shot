@@ -223,16 +223,14 @@ mod tests {
     fn finalize_applique_le_masquage_irréversible_avant_toute_sortie() {
         use crate::mask::{decode_png_rgba, MaskMode, MaskZone};
         use crate::types::Rect;
-        let dir = std::env::temp_dir().join(format!(
-            "capture-finalize-masquage-{}",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("capture-finalize-masquage-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let png_path = dir.join("capture-test.png");
         // PNG 32x32 RGB avec un motif non uniforme.
         let (w, h) = (32u32, 32u32);
         let mut rgb = vec![0u8; (w * h * 3) as usize];
-        for (i, px) in rgb.chunks_exact_mut(3).enumerate() {
+        for (i, px) in rgb.as_chunks_mut::<3>().0.iter_mut().enumerate() {
             px.copy_from_slice(&[(i % 251) as u8, (i % 241) as u8, (i % 239) as u8]);
         }
         let mut png = Vec::new();
@@ -240,7 +238,11 @@ mod tests {
             let mut encoder = png::Encoder::new(&mut png, w, h);
             encoder.set_color(png::ColorType::Rgb);
             encoder.set_depth(png::BitDepth::Eight);
-            encoder.write_header().unwrap().write_image_data(&rgb).unwrap();
+            encoder
+                .write_header()
+                .unwrap()
+                .write_image_data(&rgb)
+                .unwrap();
         }
         fs::write(&png_path, png).unwrap();
         let options = CaptureOptions {
@@ -259,7 +261,7 @@ mod tests {
         // Le fichier final ne contient plus aucun pixel d'origine.
         let bytes = fs::read(&res.file_path).unwrap();
         let (_, _, rgba) = decode_png_rgba(&bytes).unwrap();
-        assert!(rgba.chunks_exact(4).all(|p| p == [0, 0, 0, 255]));
+        assert!(rgba.as_chunks::<4>().0.iter().all(|p| *p == [0, 0, 0, 255]));
         fs::remove_dir_all(&dir).ok();
     }
 }

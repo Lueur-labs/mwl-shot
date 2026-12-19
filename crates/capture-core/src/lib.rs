@@ -12,8 +12,8 @@ pub mod macos;
 #[cfg(target_os = "windows")]
 pub mod windows;
 
-pub use platform::{provider_for, ProviderError, SUPPORTED_PLATFORMS};
 pub use mask::{MaskMode, MaskZone, PIXELATE_BLOCK_SIZE};
+pub use platform::{provider_for, ProviderError, SUPPORTED_PLATFORMS};
 pub use prefs::{resolve_default_mode, CaptureMode, CAPTURE_DEFAULT_MODE_ENV};
 pub use provider::CaptureProvider;
 pub use types::{

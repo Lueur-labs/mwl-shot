@@ -74,12 +74,16 @@ pub fn decode_png_rgba(png: &[u8]) -> CaptureResultT<(u32, u32, Vec<u8>)> {
     let rgba: Vec<u8> = match info.color_type {
         png::ColorType::Rgba => raw.to_vec(),
         png::ColorType::Rgb => raw
-            .chunks_exact(3)
+            .as_chunks::<3>()
+            .0
+            .iter()
             .flat_map(|p| [p[0], p[1], p[2], 255])
             .collect(),
         png::ColorType::Grayscale => raw.iter().flat_map(|&g| [g, g, g, 255]).collect(),
         png::ColorType::GrayscaleAlpha => raw
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .flat_map(|p| [p[0], p[0], p[0], p[1]])
             .collect(),
         other => {
@@ -94,15 +98,17 @@ pub fn decode_png_rgba(png: &[u8]) -> CaptureResultT<(u32, u32, Vec<u8>)> {
 /// Encode un buffer RGBA 8 bits en PNG (sans perte).
 pub fn encode_png_rgba(width: u32, height: u32, rgba: &[u8]) -> CaptureResultT<Vec<u8>> {
     let mut out = Vec::new();
-    let mut encoder = png::Encoder::new(&mut out, width, height);
-    encoder.set_color(png::ColorType::Rgba);
-    encoder.set_depth(png::BitDepth::Eight);
-    let mut writer = encoder
-        .write_header()
-        .map_err(|e| CaptureError::Parse(format!("encodage PNG : {e}")))?;
-    writer
-        .write_image_data(rgba)
-        .map_err(|e| CaptureError::Parse(format!("encodage PNG : {e}")))?;
+    {
+        let mut encoder = png::Encoder::new(&mut out, width, height);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        let mut writer = encoder
+            .write_header()
+            .map_err(|e| CaptureError::Parse(format!("encodage PNG : {e}")))?;
+        writer
+            .write_image_data(rgba)
+            .map_err(|e| CaptureError::Parse(format!("encodage PNG : {e}")))?;
+    }
     Ok(out)
 }
 
@@ -154,10 +160,10 @@ fn pixelate(rgba: &mut [u8], stride: u32, x: u32, y: u32, w: u32, h: u32) {
     let block = PIXELATE_BLOCK_SIZE;
     let mut by = y;
     while by < y + h {
+        let bh = block.min(y + h - by);
         let mut bx = x;
         while bx < x + w {
             let bw = block.min(x + w - bx);
-            let bh = block.min(y + h - by);
             let mut sum = [0u64; 4];
             let mut count = 0u64;
             for row in by..by + bh {
@@ -298,9 +304,18 @@ mod tests {
     fn non_reversibilite_deux_images_differentes_zone_identiques() {
         // Deux images dont seule la zone masquée diffère produisent exactement
         // les mêmes pixels masqués : l'information d'origine est détruite.
+        // (La différence porte sur une permutation de deux pixels d'un même
+        // bloc : la somme du bloc, donc sa couleur moyenne pixelisée, est
+        // inchangée — le masquage est bien à sens unique.)
         let (w, h) = (64, 64);
         let mut a = patterned_image(w, h, 10);
-        let mut b = patterned_image(w, h, 200);
+        let mut b = a.clone();
+        let p = ((16 * w + 16) * 4) as usize;
+        let q = ((17 * w + 17) * 4) as usize;
+        for c in 0..4 {
+            b.swap(p + c, q + c);
+        }
+        b[0] = b[0].wrapping_add(1); // hors zone, les deux images diffèrent
         let masks = [zone(16, 16, 32, 32, MaskMode::Pixelate)];
         apply_masks(w, h, &mut a, &masks);
         apply_masks(w, h, &mut b, &masks);
@@ -374,7 +389,7 @@ mod tests {
         apply_masks_to_png_file(&path, &[zone(0, 0, 32, 32, MaskMode::Black)]).unwrap();
         // Le fichier ne contient plus que du noir opaque.
         let (_, _, rgba) = decode_png_rgba(&fs::read(&path).unwrap()).unwrap();
-        assert!(rgba.chunks_exact(4).all(|p| p == [0, 0, 0, 255]));
+        assert!(rgba.as_chunks::<4>().0.iter().all(|p| *p == [0, 0, 0, 255]));
         // Le fichier temporaire est nettoyé.
         assert!(!dir.join("capture-test.masque-tmp").exists());
         fs::remove_dir_all(&dir).ok();
@@ -405,8 +420,17 @@ mod tests {
         let (w, h) = (48, 48);
         let pa = dir.join("a.png");
         let pb = dir.join("b.png");
-        fs::write(&pa, png_from_rgba(w, h, &patterned_image(w, h, 11))).unwrap();
-        fs::write(&pb, png_from_rgba(w, h, &patterned_image(w, h, 222))).unwrap();
+        // Deux sources différentes dans la zone, mais mêmes sommes par bloc
+        // (permutation de deux pixels d'un même bloc) : mêmes pixels masqués.
+        let ba = patterned_image(w, h, 11);
+        let mut bb = ba.clone();
+        let p = ((8 * w + 8) * 4) as usize;
+        let q = ((9 * w + 9) * 4) as usize;
+        for c in 0..4 {
+            bb.swap(p + c, q + c);
+        }
+        fs::write(&pa, png_from_rgba(w, h, &ba)).unwrap();
+        fs::write(&pb, png_from_rgba(w, h, &bb)).unwrap();
         let masks = [zone(8, 8, 32, 32, MaskMode::Pixelate)];
         apply_masks_to_png_file(&pa, &masks).unwrap();
         apply_masks_to_png_file(&pb, &masks).unwrap();

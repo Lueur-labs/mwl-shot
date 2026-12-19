@@ -546,7 +546,10 @@ mod tests {
                 let props = t.input_schema["properties"].as_object().unwrap();
                 assert!(props.contains_key("masks"), "{} sans masks", t.name);
                 let items = &props["masks"]["items"];
-                assert_eq!(items["properties"]["mode"]["enum"], json!(["pixelate", "black"]));
+                assert_eq!(
+                    items["properties"]["mode"]["enum"],
+                    json!(["pixelate", "black"])
+                );
                 assert_eq!(
                     items["required"],
                     json!(["x", "y", "width", "height", "mode"])
@@ -592,10 +595,7 @@ mod tests {
             &json!({ "masks": [ { "x": 0, "y": 0, "width": 10, "height": 10 } ] }),
         );
         assert_eq!(res["isError"], true);
-        assert!(res["content"][0]["text"]
-            .as_str()
-            .unwrap()
-            .contains("mode"));
+        assert!(res["content"][0]["text"].as_str().unwrap().contains("mode"));
     }
 
     #[test]
@@ -606,10 +606,7 @@ mod tests {
             &json!({ "masks": [ { "x": 0, "y": 0, "width": 0, "height": 10, "mode": "black" } ] }),
         );
         assert_eq!(res["isError"], true);
-        assert!(res["content"][0]["text"]
-            .as_str()
-            .unwrap()
-            .contains(">= 1"));
+        assert!(res["content"][0]["text"].as_str().unwrap().contains(">= 1"));
     }
 
     #[test]

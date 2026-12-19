@@ -7,6 +7,8 @@
   "tray.check_updates": "Check for updates",
   "tray.open_dir": "Open folder",
   "tray.download": "Download {version}",
+  "update.prompt.title": "Automatic updates",
+  "update.prompt.message": "Do you want to enable automatic updates?\n\nWhen enabled, mwl-shot checks the project's GitHub and downloads the file of each new version from that GitHub. Nothing is downloaded without your explicit consent.\n\nYou can change this choice at any time via the \"Check for updates\" item in the menu.",
   "capture.saved": "capture saved: {path}",
   "capture.error": "Capture failed: {error}\n\nOn macOS, make sure mwl-shot has the \"Screen Recording\" permission (System Settings → Privacy & Security).",
   "app.launch_error": "error launching the application",

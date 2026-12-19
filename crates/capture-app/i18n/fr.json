@@ -7,6 +7,8 @@
   "tray.check_updates": "Vérifier les mises à jour",
   "tray.open_dir": "Ouvrir le dossier",
   "tray.download": "Télécharger la {version}",
+  "update.prompt.title": "Mises à jour automatiques",
+  "update.prompt.message": "Souhaitez-vous activer les mises à jour automatiques ?\n\nEn les activant, mwl-shot interroge le GitHub du projet et télécharge le fichier de chaque nouvelle version depuis ce GitHub. Aucun téléchargement n'a lieu sans votre accord explicite.\n\nVous pouvez modifier ce choix à tout moment via la case « Vérifier les mises à jour » du menu.",
   "capture.saved": "capture enregistrée : {path}",
   "capture.error": "Échec de la capture : {error}\n\nSur macOS, vérifiez que mwl-shot a l'autorisation « Enregistrement d'écran » (Réglages Système → Confidentialité et sécurité).",
   "app.launch_error": "erreur au lancement de l'application",

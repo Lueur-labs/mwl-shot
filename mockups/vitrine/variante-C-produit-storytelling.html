@@ -64,14 +64,33 @@
     text-align: center;
     padding: 56px 48px 48px;
   }
-  .hero-product .logo-white {
+  .hero-product .logo-img {
     width: 90px; height: 90px; margin: 0 auto 20px;
-    background: rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.15);
     backdrop-filter: blur(10px);
     border-radius: 22px;
     display: flex; align-items: center; justify-content: center;
-    font-size: 44px;
+    border: 1px solid rgba(255,255,255,0.35);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+    overflow: hidden;
+  }
+  .hero-product .logo-img img {
+    width: 72px; height: 72px; border-radius: 16px;
+  }
+  .platform-badges-hero {
+    display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;
+    margin-top: 20px;
+  }
+  .platform-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.18);
+    backdrop-filter: blur(8px);
     border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
   }
   .hero-product h1 {
     font-size: 38px; font-weight: 800; margin-bottom: 10px;
@@ -281,16 +300,23 @@
 
   <!-- HERO PRODUIT -->
   <div class="hero-product">
-    <div class="logo-white">📸</div>
+    <div class="logo-img"><img src="logo-cadre-noir.svg" alt="mwl-shot logo"></div>
     <h1>mwl-shot</h1>
     <p class="tagline">Capture d'écran 100 % locale, pour les humains et pour les IA.</p>
     <p class="sub-tagline">Une app de barre de menu + un serveur MCP en Rust — minuscules, privés, sans cloud.</p>
     <p class="lang-switch">🇬🇧 <a href="#">Read in English</a></p>
-    <div class="floating-badges">
+
+    <!-- Plateformes bien visibles -->
+    <div class="platform-badges-hero">
+      <span class="platform-badge">🍎 macOS</span>
+      <span class="platform-badge">🪟 Windows</span>
+      <span class="platform-badge">🐧 Linux</span>
+    </div>
+
+    <div class="floating-badges" style="margin-top:16px;">
       <span class="fbadge">✅ tests</span>
       <span class="fbadge">🦀 Rust</span>
       <span class="fbadge">📜 GPL-3.0</span>
-      <span class="fbadge">🖥️ macOS · Win · Linux</span>
       <span class="fbadge">🔒 100 % local</span>
     </div>
   </div>
@@ -339,7 +365,7 @@
   <div class="stats-bar">
     <div class="stat"><div class="stat-num">0,4 Mo</div><div class="stat-label">Binaire MCP (vs 150–200 Mo Electron)</div></div>
     <div class="stat"><div class="stat-num">8</div><div class="stat-label">Outils MCP exposés</div></div>
-    <div class="stat"><div class="stat-num">3</div><div class="stat-label">Plateformes (macOS · Win · Linux)</div></div>
+    <div class="stat"><div class="stat-num">🍎🪟🐧</div><div class="stat-label">macOS · Windows · Linux</div></div>
     <div class="stat"><div class="stat-num">0</div><div class="stat-label">Appel réseau — 100 % local 🔒</div></div>
   </div>
 
@@ -384,8 +410,8 @@ tar -xzf capture-mcp-macos-aarch64.tar.gz && chmod +x capture-mcp
     <h2>🛡️ Masquage irréversible de zones</h2>
     <p>Paramètre <code>masks</code> sur les 4 outils de capture image : <code>pixelate</code> (mosaïque 16 px) ou <code>black</code> (noir opaque). Appliqué <strong>avant toute sortie</strong> — aucun pixel d'origine conservé.</p>
 
-    <h2>🖥️ Application de bureau</h2>
-    <p>Barre de menu (tray) Tauri · Raccourci global <code>⌘⇧4</code> (macOS) / <code>Ctrl+⇧+4</code> (Win/Linux) · Miniatures des 5 dernières captures · Copie auto dans le presse-papiers · Panneau de réglages unifié.</p>
+    <h2>🖥️ Disponible sur macOS, Windows et Linux</h2>
+    <p>🍎 <strong>macOS</strong> (Apple Silicon) · 🪟 <strong>Windows</strong> (x86_64) · 🐧 <strong>Linux</strong> (x86_64, X11 + Wayland wlroots). Barre de menu (tray) Tauri, raccourci global <code>⌘⇧4</code> (macOS) / <code>Ctrl+⇧+4</code> (Windows/Linux), miniatures des 5 dernières captures, copie auto dans le presse-papiers, panneau de réglages unifié.</p>
 
     <h2>🏢 Pour les entreprises</h2>
     <p>🛠️ Développement sur mesure (nouveaux outils MCP, intégration SI) · 🏷️ Distribution en marque blanche (app Tauri rebrandable). Contact par email.</p>

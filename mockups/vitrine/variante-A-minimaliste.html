@@ -103,15 +103,15 @@
 
   /* ===== Hero ===== */
   .hero { text-align: center; margin-bottom: 32px; }
-  .hero .logo-circle {
+  .hero .logo-img {
     width: 100px; height: 100px;
     margin: 0 auto 16px;
-    background: #1f2328;
     border-radius: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 48px;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  }
+  .hero .logo-img img {
+    width: 100%; height: 100%; display: block;
   }
   .hero h1 {
     font-size: 32px;
@@ -127,8 +127,30 @@
   .hero .lang-switch {
     font-size: 13px;
     color: #0969da;
+    margin-bottom: 20px;
+  }
+
+  /* ===== Plateformes ===== */
+  .platform-badges {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
     margin-bottom: 24px;
   }
+  .platform-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #f6f8fa;
+    border: 1px solid #d1d9e0;
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1f2328;
+  }
+  .platform-badge .os-icon { font-size: 16px; }
 
   /* ===== Badges ===== */
   .badges {
@@ -267,7 +289,7 @@
 </head>
 <body>
 
-<div class="proposal-label">🎨 Variante A — Minimaliste</div>
+<div class="proposal-label" style="background:#1a7f37;">✅ Variante A — Validée</div>
 
 <!-- Barre GitHub simulée -->
 <div class="gh-navbar">
@@ -309,10 +331,17 @@
 
   <!-- HERO -->
   <div class="hero">
-    <div class="logo-circle">📸</div>
+    <div class="logo-img"><img src="logo-cadre-noir.svg" alt="mwl-shot"></div>
     <h1>mwl-shot</h1>
     <p class="tagline"><strong>Capture d'écran 100 % locale, pour les humains et pour les IA.</strong></p>
     <p class="lang-switch">🇬🇧 This README is in French — <a href="#">read the English version</a></p>
+
+    <!-- Plateformes : macOS, Windows, Linux -->
+    <div class="platform-badges">
+      <span class="platform-badge"><span class="os-icon">🍎</span> macOS</span>
+      <span class="platform-badge"><span class="os-icon">🪟</span> Windows</span>
+      <span class="platform-badge"><span class="os-icon">🐧</span> Linux</span>
+    </div>
   </div>
 
   <!-- BADGES -->
@@ -320,7 +349,6 @@
     <span style="background:#f6f8fa;border:1px solid #d1d9e0;border-radius:4px;padding:3px 10px;font-size:12px;">✅ tests</span>
     <span style="background:#f6f8fa;border:1px solid #d1d9e0;border-radius:4px;padding:3px 10px;font-size:12px;">📜 GPL-3.0</span>
     <span style="background:#f6f8fa;border:1px solid #d1d9e0;border-radius:4px;padding:3px 10px;font-size:12px;">🦀 Rust</span>
-    <span style="background:#f6f8fa;border:1px solid #d1d9e0;border-radius:4px;padding:3px 10px;font-size:12px;">🖥️ macOS | Windows | Linux</span>
     <span style="background:#e8f5e9;border:1px solid #a5d6a7;border-radius:4px;padding:3px 10px;font-size:12px;color:#1a7f37;">🔒 100 % local</span>
   </div>
 
@@ -371,8 +399,8 @@ tar -xzf capture-mcp-macos-aarch64.tar.gz && chmod +x capture-mcp
   <h2>🛡️ Masquage irréversible</h2>
   <p>Paramètre <code>masks</code> sur les 4 outils de capture : <code>pixelate</code> (mosaïque 16px) ou <code>black</code> (noir opaque). Appliqué avant toute sortie, données irrécupérables.</p>
 
-  <h2>🖥️ Application de bureau</h2>
-  <p>Barre de menu (tray) Tauri, raccourci global <strong>⌘⇧4</strong> / <strong>Ctrl+⇧+4</strong>, miniatures des 5 dernières captures, copie auto dans le presse-papiers.</p>
+  <h2>🖥️ Disponible sur macOS, Windows et Linux</h2>
+  <p>🍎 <strong>macOS</strong> (Apple Silicon) · 🪟 <strong>Windows</strong> (x86_64) · 🐧 <strong>Linux</strong> (x86_64 — X11 via <code>x11rb</code>, Wayland wlroots via <code>zwlr_screencopy_manager_v1</code>). L'app Tauri vit dans la barre de menu, avec raccourci global <strong>⌘⇧4</strong> (macOS) / <strong>Ctrl+⇧+4</strong> (Windows, Linux), miniatures des 5 dernières captures et copie auto dans le presse-papiers.</p>
 
   <h2>🏢 Pour les entreprises</h2>
   <p>Développement sur mesure · Distribution en marque blanche (app Tauri rebrandable).</p>
@@ -387,7 +415,7 @@ tar -xzf capture-mcp-macos-aarch64.tar.gz && chmod +x capture-mcp
 </div>
 
 <div class="proposal-desc">
-  <strong>Variante A « Minimaliste » :</strong> Fond clair, logo centré, hero image unique, badges discrets en haut, tableau comparatif mwl-shot vs Electron, CTA téléchargement proéminent. Inspiré d'un design épuré type Linear / Vercel. — <em>Aperçu githubpreview</em>
+  <strong>Variante A « Minimaliste » (✅ validée) :</strong> Fond clair, <strong>logo officiel mwl-shot</strong> (logo-cadre-noir.svg), badges plateformes <strong>🍎 macOS · 🪟 Windows · 🐧 Linux</strong> bien visibles sous le hero, hero image, tableau comparatif mwl-shot vs Electron, CTA téléchargement proéminent. Style épuré type Linear / Vercel.
 </div>
 
 </body>

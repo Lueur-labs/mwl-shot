@@ -32,6 +32,16 @@ jobs:
           RUN_ID=$(gh run list --workflow mcp-binaries.yml --branch main --status success --limit 1 --json databaseId -q '.[0].databaseId')
           gh run download "$RUN_ID" --dir artifacts
           ls -lh artifacts/
+      - name: T\u00e9l\u00e9charger les installeurs Linux (dernier run installer-linux.yml r\u00e9ussi sur main)
+        run: |
+          RUN_ID=$(gh run list --workflow installer-linux.yml --branch main --status success --limit 1 --json databaseId -q '.[0].databaseId' || echo "")
+          if [ -n "$RUN_ID" ]; then
+            gh run download "$RUN_ID" -n capture-app-linux --dir artifacts
+            echo "Installeurs Linux t\u00e9l\u00e9charg\u00e9s."
+          else
+            echo "Aucun run installer-linux.yml r\u00e9ussi trouv\u00e9."
+          fi
+          ls -lh artifacts/ || true
       - name: T\u00e9l\u00e9charger la vid\u00e9o d\u00e9mo (dernier run demo.yml r\u00e9ussi sur main)
         run: |
           RUN_ID=$(gh run list --workflow demo.yml --branch main --status success --limit 1 --json databaseId -q '.[0].databaseId' || echo "")

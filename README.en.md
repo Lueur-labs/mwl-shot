@@ -79,14 +79,13 @@ Applied **before any output** — no original pixel kept, data unrecoverable.
 
 ## 🎬 Real demo (20–30 s)
 
-```bash
-./scripts/demo_mcp_capture.sh    # macOS, produces demo/demo-mcp-capture.mov
-```
+<p align="center">
+  <img src="https://github.com/Lueur-labs/mwl-shot/releases/latest/download/demo-mcp-capture.gif" alt="mwl-shot demo: AI-triggered screen capture" width="480" />
+</p>
 
-Real screen recording: MCP trigger → capture → image returned → local file.
-Replayed in CI on macOS (artifact `demo-mcp-ci` from [`demo.yml`](.github/workflows/demo.yml)).
-
-> 🎥 The `.mov` video is not embedded directly in the README (GitHub doesn't render videos in markdown). It is published in every **GitHub release**: [download `demo-mcp-capture.mov`](https://github.com/Lueur-labs/mwl-shot/releases/latest/download/demo-mcp-capture.mov).
+Real filmed capture: MCP trigger → screen capture → image returned to the AI → local file.
+Generated in CI on macOS by the [`demo.yml`](.github/workflows/demo.yml) workflow, published in every release.
+Full `.mov` video: [download from the latest release](https://github.com/Lueur-labs/mwl-shot/releases/latest/download/demo-mcp-capture.mov).
 
 ## 🖥️ Available on macOS, Windows and Linux
 

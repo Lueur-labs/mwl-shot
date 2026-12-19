@@ -79,14 +79,13 @@ Appliqué **avant toute sortie** — aucun pixel d'origine conservé, données i
 
 ## 🎬 Démo réelle (20–30 s)
 
-```bash
-./scripts/demo_mcp_capture.sh    # macOS, produit demo/demo-mcp-capture.mov
-```
+<p align="center">
+  <img src="https://github.com/Lueur-labs/mwl-shot/releases/latest/download/demo-mcp-capture.gif" alt="Démo mwl-shot : capture déclenchée par une IA" width="480" />
+</p>
 
-Vraie vidéo d'écran : déclenchement MCP → capture → image retournée → fichier local.
-Rejouée en CI sur macOS (artifact `demo-mcp-ci` du workflow [`demo.yml`](.github/workflows/demo.yml)).
-
-> 🎥 La vidéo `.mov` n'est pas intégrée directement dans le README (GitHub ne lit pas les vidéos dans le markdown). Elle est publiée dans chaque **release GitHub** : [télécharger `demo-mcp-capture.mov`](https://github.com/Lueur-labs/mwl-shot/releases/latest/download/demo-mcp-capture.mov).
+Vraie capture filmée : déclenchement MCP → capture d'écran → image retournée à l'IA → fichier local.
+Générée en CI sur macOS par le workflow [`demo.yml`](.github/workflows/demo.yml), publiée dans chaque release.
+Vidéo complète `.mov` : [télécharger depuis la dernière release](https://github.com/Lueur-labs/mwl-shot/releases/latest/download/demo-mcp-capture.mov).
 
 ## 🖥️ Disponible sur macOS, Windows et Linux
 

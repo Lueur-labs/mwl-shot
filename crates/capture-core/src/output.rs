@@ -6,6 +6,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 pub fn default_output_dir() -> PathBuf {
     let home = env::var_os("HOME")
+        .or_else(|| env::var_os("USERPROFILE")) // Windows n'a pas HOME
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."));
     home.join("Pictures").join("Captures-MCP")
@@ -224,6 +225,11 @@ mod tests {
 
     #[test]
     fn env_var_overrides_default_dir() {
+        // Mutex pour éviter les race conditions avec les autres tests qui
+        // lisent CAPTURE_OUTPUT_DIR (les tests Rust tournent en parallèle).
+        static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _guard = ENV_LOCK.lock().unwrap();
+
         env::set_var("CAPTURE_OUTPUT_DIR", "/tmp/capture-env-test");
         assert_eq!(
             resolve_output_dir(None),

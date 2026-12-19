@@ -169,12 +169,16 @@ crates/
 (dossier de sortie, format, raccourci clavier), sans menus imbriqués ; ils sont enregistrés
 dans `settings.json` (dossier de configuration de l'app).
 
-Au lancement, l'app interroge discrètement la dernière release GitHub
+Les mises à jour automatiques sont **désactivées par défaut**. À la première ouverture de
+l'app, une pop-up demande si vous souhaitez les activer, en expliquant que l'activation
+entraîne le téléchargement du fichier de chaque nouvelle version depuis le GitHub du projet ;
+sans accord explicite (refus ou aucune réponse), aucun contrôle réseau n'a lieu. Si vous
+acceptez, l'app interroge alors discrètement la dernière release GitHub au lancement
 (`api.github.com/repos/Lueur-labs/mwl-shot/releases/latest`, 5 s max) : si une version plus
 récente existe, une notification l'annonce et le menu du tray propose « Télécharger la vX.Y.Z »
-(lien vers la page de la release). Ce contrôle est désactivable via la case
-« Vérifier les mises à jour » du tray ; le réglage est persisté dans `settings.json`, dans le
-dossier de configuration de l'app.
+(lien vers la page de la release). Ce choix est persisté dans `settings.json` (dossier de
+configuration de l'app) et modifiable à tout moment via la case « Vérifier les mises à jour »
+du tray.
 
 ### Mode de capture par défaut (application)
 

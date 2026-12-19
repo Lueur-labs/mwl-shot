@@ -1,0 +1,87 @@
+name: mcp-binaries
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'crates/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/mcp-binaries.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  REPO_URL: https://github.com/Lueur-labs/mwl-shot.git
+
+jobs:
+  build-capture-mcp:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            binary: capture-mcp
+            asset: capture-mcp-linux-x86_64.tar.gz
+            artifact: capture-mcp-linux-x86_64
+            archive: tar
+          - os: windows-latest
+            binary: capture-mcp.exe
+            asset: capture-mcp-windows-x86_64.zip
+            artifact: capture-mcp-windows-x86_64
+            archive: zip
+          - os: macos-15
+            binary: capture-mcp
+            asset: capture-mcp-macos-aarch64.tar.gz
+            artifact: capture-mcp-macos-aarch64
+            archive: tar
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout (dépôt au format sha256)
+        shell: bash
+        run: |
+          git init --object-format=sha256 .
+          git fetch --depth=1 "$REPO_URL" "${{ github.event.pull_request.head.sha || github.sha }}"
+          git checkout FETCH_HEAD
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build du serveur MCP (release)
+        run: cargo build --release -p capture-mcp
+      - name: Smoke test MCP (initialize + tools/list)
+        shell: bash
+        run: |
+          B=target/release/${{ matrix.binary }}
+          printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"0.0.1"}}}' \
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+            | "$B" > /tmp/mcp-out.txt
+          grep -q '"capture_screen"' /tmp/mcp-out.txt
+          grep -q '"last_capture"' /tmp/mcp-out.txt
+      - name: Empaqueter le binaire (tar.gz)
+        if: matrix.archive == 'tar'
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "target/release/${{ matrix.binary }}" dist/
+          tar -czf "dist/${{ matrix.asset }}" -C dist "${{ matrix.binary }}"
+          ls -lh dist/
+      - name: Empaqueter le binaire (zip)
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item "target/release/${{ matrix.binary }}" dist/
+          Compress-Archive -Path "dist/${{ matrix.binary }}" -DestinationPath "dist/${{ matrix.asset }}"
+          Get-ChildItem dist/ | Select-Object Name, @{n='TailleMo';e={[math]::Round($_.Length/1MB,2)}}
+      - name: Vérifier l'archive produite
+        shell: bash
+        run: |
+          test -f "dist/${{ matrix.asset }}"
+          ls -lh "dist/${{ matrix.asset }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/${{ matrix.asset }}

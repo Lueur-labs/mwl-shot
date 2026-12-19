@@ -26,7 +26,7 @@ conçus pour rester minuscules et ne jamais rien envoyer sur le réseau.
 | Serveur MCP (binaire release) | **≈ 0,4 Mo** (moins d'1 Mo) | n'existe pas |
 | App de bureau | **quelques Mo** (Tauri) | ~150–200 Mo |
 | Cloud / téléversement | **aucun** | souvent requis |
-| Format de sortie | **PNG sans perte**, sur votre machine | variable |
+| Format de sortie | **PNG sans perte** (JPEG réglable en option), sur votre machine | variable |
 
 Trois convictions :
 
@@ -41,10 +41,39 @@ Trois convictions :
   Hermès ou tout client MCP : l'IA déclenche la capture et reçoit l'image directement
   en base64, sans passer par un service externe.
 
-## Utiliser avec une IA (MCP)
+## Télécharger (releases GitHub)
+
+Chaque release (tag `v*`) publie ses artefacts sur
+[la page de la release](https://github.com/Lueur-labs/mwl-shot/releases/latest) :
+
+| Artefact | Contenu | Plateforme | Architecture |
+| --- | --- | --- | --- |
+| `mwl-shot_*_aarch64.dmg` | app de bureau (installateur) | macOS | arm64 (Apple Silicon) |
+| `mwl-shot_*_x64*.msi` | app de bureau (installateur) | Windows | x86_64 |
+| `capture-mcp-macos-aarch64.tar.gz` | serveur MCP autonome | macOS | arm64 (Apple Silicon) |
+| `capture-mcp-windows-x86_64.zip` | serveur MCP autonome | Windows | x86_64 |
+| `capture-mcp-linux-x86_64.tar.gz` | serveur MCP autonome | Linux | x86_64 |
+
+Téléchargement direct du serveur MCP (exemple Linux) :
 
 ```bash
-cargo build --release -p capture-mcp   # binaire autonome, zéro dépendance externe
+curl -LO https://github.com/Lueur-labs/mwl-shot/releases/latest/download/capture-mcp-linux-x86_64.tar.gz
+```
+
+## Utiliser avec une IA (MCP)
+
+Le serveur MCP est un **binaire autonome** (zéro dépendance externe, ≈ 0,4 Mo en release).
+Deux façons de l'obtenir :
+
+```bash
+# 1. Binaire précompilé publié dans chaque release (recommandé, aucune compilation)
+curl -LO https://github.com/Lueur-labs/mwl-shot/releases/latest/download/capture-mcp-macos-aarch64.tar.gz
+tar -xzf capture-mcp-macos-aarch64.tar.gz
+chmod +x capture-mcp
+mv capture-mcp /usr/local/bin/capture-mcp   # n'importe quel dossier du PATH
+
+# 2. Build depuis les sources
+cargo build --release -p capture-mcp   # produit target/release/capture-mcp
 ```
 
 Configuration pour Claude Desktop
@@ -54,11 +83,13 @@ Configuration pour Claude Desktop
 {
   "mcpServers": {
     "capture": {
-      "command": "/CHEMIN/ABSOLU/mwl-shot/target/release/capture-mcp"
+      "command": "/usr/local/bin/capture-mcp"
     }
   }
 }
 ```
+
+(ou `/CHEMIN/ABSOLU/mwl-shot/target/release/capture-mcp` après un build local)
 
 Le serveur parle **JSON-RPC 2.0 sur stdio** (un message par ligne) : aucune dépendance
 Node, aucun port ouvert, aucun accès réseau.
@@ -135,6 +166,10 @@ démo sur un runner macOS et publie la vidéo en artifact `demo-mcp-ci`.
 
 ## Lancer l'application (UI Tauri)
 
+Sans compilation : téléchargez le `.dmg` (macOS) ou le `.msi` (Windows) publié dans la
+[dernière release](https://github.com/Lueur-labs/mwl-shot/releases/latest) (voir le tableau
+ci-dessus). Sinon, depuis les sources :
+
 ```bash
 cargo tauri dev        # mode développement
 cargo tauri build      # app + dmg (macOS)
@@ -164,7 +199,7 @@ machine).
 
 ```bash
 cargo build --release     # cœur + serveur MCP
-cargo test                # tests unitaires
+cargo test                # 98 tests unitaires (capture-core + capture-mcp)
 ```
 
 `default-members` = `capture-core` + `capture-mcp` : à la racine, `cargo build` et

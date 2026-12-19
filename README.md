@@ -26,7 +26,7 @@ conçus pour rester minuscules et ne jamais rien envoyer sur le réseau.
 | Serveur MCP (binaire release) | **≈ 0,4 Mo** (moins d'1 Mo) | n'existe pas |
 | App de bureau | **quelques Mo** (Tauri) | ~150–200 Mo |
 | Cloud / téléversement | **aucun** | souvent requis |
-| Format de sortie | **PNG sans perte**, sur votre machine | variable |
+| Format de sortie | **PNG sans perte** (JPEG réglable en option), sur votre machine | variable |
 
 Trois convictions :
 
@@ -164,7 +164,7 @@ machine).
 
 ```bash
 cargo build --release     # cœur + serveur MCP
-cargo test                # tests unitaires
+cargo test                # 98 tests unitaires (capture-core + capture-mcp)
 ```
 
 `default-members` = `capture-core` + `capture-mcp` : à la racine, `cargo build` et

@@ -3,6 +3,7 @@
 🇫🇷 Ce document est en anglais — lire la [version française](README.md).
 
 [![tests](https://github.com/Lueur-labs/mwl-shot/actions/workflows/tests.yml/badge.svg)](https://github.com/Lueur-labs/mwl-shot/actions/workflows/tests.yml)
+[![platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-8a8a8a.svg)](#multi-platform-roadmap)
 
 **MCP-compatible** (Model Context Protocol) screen capture application, written in **Rust**
 to be as lightweight as possible: an AI assistant (Claude Desktop, etc.) can trigger
@@ -14,7 +15,7 @@ The app lives in the menu bar (tray) and triggers captures through the MCP tools
 
 (Real captures from the macOS CI runner remain downloadable as the `captures-macos-ci` artifact.)
 
-- **Platforms: macOS, Windows and Linux** (see the multi-platform roadmap below)
+- **Platforms: macOS, Windows and Linux** — macOS via `screencapture` / `osascript` / `system_profiler`, Windows via WGC (crate `windows`), Linux native pure Rust (`x11rb` + `wayland-client`) (see below)
 - **Sizes**: MCP server ≈ 0.4 MB (release); Tauri app ≈ a few MB (vs ~150-200 MB with Electron)
 
 ## Architecture (Rust workspace)
@@ -24,7 +25,9 @@ crates/
 ├── capture-core/    Library: CaptureProvider trait + per-OS providers + file output
 │   ├── provider.rs      CaptureProvider contract (synchronous, Send + Sync)
 │   ├── macos.rs         macOS provider (screencapture / osascript JXA / system_profiler)
-│   ├── platform.rs      Platform registry (macOS, Windows, Linux supported)
+│   ├── windows.rs       Windows provider (WGC, crate windows)
+│   ├── linux.rs         Linux provider, pure Rust (x11rb for X11 + wayland-client for wlroots)
+│   ├── platform.rs      Platform registry (macOS, Windows and Linux registered)
 │   ├── output.rs        Output directory + timestamped file names
 │   └── types.rs         Rect, WindowInfo, DisplayInfo, CaptureResult…
 ├── capture-mcp/     MCP server binary: JSON-RPC 2.0 over stdio, zero external runtime
@@ -48,7 +51,7 @@ present natively on macOS).
 
 ```bash
 cargo build --release     # core + MCP server
-cargo test                # 24 unit tests
+cargo test                # 98 unit tests (capture-core + capture-mcp)
 ```
 
 Tests run **automatically** on every push/PR to `main`
@@ -92,14 +95,26 @@ over stdio, one message per line.
 | `capture_terminal` | Returns the active terminal's scrollback as **plain text** (much lighter than an image) |
 | `list_windows` | List visible windows with their identifiers |
 | `list_displays` | List available displays |
+| `last_capture` | Returns the most recent saved capture (path + PNG image), to resume where you left off |
 
 Each capture returns the image as MCP content (`image/png`, base64) **and** saves it
 to `~/Pictures/Captures-MCP/` (overridable via `outputDir` or the `CAPTURE_OUTPUT_DIR`
-environment variable). `capture_terminal` returns the raw terminal text as MCP content
+environment variable), **and copies it to the system clipboard** for a direct paste
+(⌘V / Ctrl+V), including in an AI conversation. If the platform does not provide this
+copy, the file capture remains valid and the MCP response notes it without error.
+`capture_terminal` returns the raw terminal text as MCP content
 (`text`) and saves it to a `.txt` file in the same directory (`maxLines` caps the number
 of returned lines, end of the scrollback). On macOS, the scrollback is read via
 `osascript` (Terminal.app); on Linux, via `tmux capture-pane` when the server runs in a
-tmux pane; elsewhere, the tool returns an explicit error.
+tmux pane; elsewhere, the tool returns an explicit error. `last_capture` re-reads this
+folder to return the most recent capture (path + PNG image); if none is there, the tool
+returns an explicit error.
+
+By default, the output format is **lossless PNG** (`image/png`). The four capture tools
+accept two optional parameters: `format` (`png` or `jpeg`) and `quality` (integer 1–100,
+default 80, JPEG only). With `format: "jpeg"`, the capture is saved as `.jpg` (lighter
+file, lossy compression) and returned as `image/jpeg`.
+
 
 ### Irreversible masking of regions
 

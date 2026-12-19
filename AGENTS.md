@@ -15,7 +15,7 @@ cargo clippy --all-targets -- -D warnings # bloquant en CI (audit.yml)
 cargo audit                               # audit RUSTSEC des dépendances, bloquant en CI (audit.yml)
 cargo deny check licenses                 # licences des dépendances, bloquant en CI (deny.toml)
 cargo machete                             # dépendances inutilisées, bloquant en CI (audit.yml)
-cargo test                                # 39 tests unitaires, capture-core + capture-mcp
+cargo test                                # 98 tests unitaires, capture-core + capture-mcp
 cargo build --release -p capture-mcp
 ./scripts/test_capture_macos.sh           # captures réelles, macOS uniquement
 cargo tauri dev                           # interface Tauri, hors CI
@@ -29,12 +29,16 @@ cargo tauri dev                           # interface Tauri, hors CI
 - `crates/capture-core/src/provider.rs` : trait `CaptureProvider`, seule frontière avec l'OS.
 - `crates/capture-core/src/platform.rs` : `provider_for()`, unique point d'enregistrement des
   plateformes.
-- `crates/capture-core/src/macos.rs` : unique implémentation, via `screencapture`, `osascript`
-  et `system_profiler`.
+- `crates/capture-core/src/macos.rs` : provider macOS, via `screencapture`, `osascript` et
+  `system_profiler`.
+- `crates/capture-core/src/windows.rs` : provider Windows, via WGC (crate `windows`).
+- `crates/capture-core/src/linux.rs` : provider Linux natif pur Rust (X11 via `x11rb`,
+  Wayland wlroots via `wayland-client` + `wayland-protocols-wlr`).
 - `crates/capture-core/src/output.rs` : dossier de sortie, `CAPTURE_OUTPUT_DIR`, noms horodatés.
 - `crates/capture-mcp/src/server.rs` : boucle JSON-RPC 2.0 sur stdio.
 - `crates/capture-mcp/src/tools.rs` : les huit outils et leurs handlers.
-- `crates/capture-app/` : enveloppe Tauri, overlay transparent, frontend vanilla JS.
+- `crates/capture-app/` : enveloppe Tauri (barre de menu / tray, sans overlay), frontend
+  vanilla JS.
 
 ## Invariants à ne pas casser
 

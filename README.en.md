@@ -85,7 +85,7 @@ Applied **before any output** — no original pixel kept, data unrecoverable.
 
 Real filmed capture: MCP trigger → screen capture → image returned to the AI → local file.
 Generated in CI on macOS by the [`demo.yml`](.github/workflows/demo.yml) workflow, published in every release.
-Full `.mov` video: [download from the latest release](https://github.com/Lueur-labs/mwl-shot/releases/latest/download/demo-mcp-capture.mov).
+Generated on demand on macOS: `./scripts/demo_mcp_capture.sh`
 
 ## 🖥️ Available on macOS, Windows and Linux
 

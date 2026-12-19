@@ -32,12 +32,12 @@ jobs:
             -vf "fps=12,scale=480:-1:flags=lanczos" \
             -t 12 \
             demo/demo-mcp-capture.gif
+          rm -f demo/demo-mcp-capture.mov   # on ne publie que le GIF
           ls -lh demo/
       - uses: actions/upload-artifact@v4
         with:
           name: demo-mcp-ci
           path: |
-            demo/demo-mcp-capture.mov
             demo/demo-mcp-capture.gif
             demo/demo-image-renvoyee.png
             demo/demo-mcp-transcript.jsonl

@@ -85,7 +85,7 @@ Appliqué **avant toute sortie** — aucun pixel d'origine conservé, données i
 
 Vraie capture filmée : déclenchement MCP → capture d'écran → image retournée à l'IA → fichier local.
 Générée en CI sur macOS par le workflow [`demo.yml`](.github/workflows/demo.yml), publiée dans chaque release.
-Vidéo complète `.mov` : [télécharger depuis la dernière release](https://github.com/Lueur-labs/mwl-shot/releases/latest/download/demo-mcp-capture.mov).
+Générée à la demande sur macOS : `./scripts/demo_mcp_capture.sh`
 
 ## 🖥️ Disponible sur macOS, Windows et Linux
 

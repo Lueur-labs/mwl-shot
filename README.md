@@ -80,14 +80,18 @@ Appliqué **avant toute sortie** — aucun pixel d'origine conservé, données i
 ## 🎬 Démo réelle (20–30 s)
 
 <p align="center">
-  <img src="mockups/overlay-capture.png" alt="Démo mwl-shot : capture déclenchée par une IA" width="480" />
-
-> 🎬 Un **GIF animé** de la démo (20–30 s) est publié dans chaque release : `releases/latest/download/demo-mcp-capture.gif`
+  <img src="mockups/overlay-capture.png" alt="Capture d'écran générée par mwl-shot" width="480" />
 </p>
 
-Vraie capture filmée : déclenchement MCP → capture d'écran → image retournée à l'IA → fichier local.
-Générée en CI sur macOS par le workflow [`demo.yml`](.github/workflows/demo.yml), publiée dans chaque release.
-Générée à la demande sur macOS : `./scripts/demo_mcp_capture.sh`
+**mwl-shot en action** : une IA demande « capture mon écran », le serveur MCP déclenche la capture localement, renvoie l'image en base64 et l'enregistre sur le disque — le tout sans aucun appel réseau.
+
+Un **GIF animé** de ce flux complet (20–30 s, filmé en conditions réelles sur macOS) est généré en CI par le workflow [`demo.yml`](.github/workflows/demo.yml) et publié dans chaque release GitHub :
+
+```text
+releases/latest/download/demo-mcp-capture.gif
+```
+
+Pour le rejouer vous-même sur macOS : `./scripts/demo_mcp_capture.sh`
 
 ## 🖥️ Disponible sur macOS, Windows et Linux
 

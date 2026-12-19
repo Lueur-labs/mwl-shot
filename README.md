@@ -96,6 +96,29 @@ de capture acceptent deux paramètres optionnels : `format` (`png` ou `jpeg`) et
 enregistrée en `.jpg` (fichier plus léger, compression avec perte) et renvoyée en
 `image/jpeg`.
 
+### Masquage irréversible de zones
+
+Les quatre outils de capture image (`capture_screen`, `capture_window`, `capture_region`,
+`capture_interactive`) acceptent un paramètre optionnel `masks` : un tableau de zones
+`{x, y, width, height, mode}`, en pixels dans l'image capturée (origine en haut à gauche).
+Deux modes : `pixelate` (mosaïque irréversible par blocs de 16 px, chaque bloc réduit à sa
+couleur moyenne) et `black` (noir opaque).
+
+Le masquage est appliqué **avant toute sortie** : écriture du fichier, retour base64 MCP et
+copie dans le presse-papiers dérivent du même fichier déjà masqué. **Aucun pixel d'origine
+des zones masquées n'est conservé**, et aucun paramètre permettant de les reconstruire n'est
+stocké (voir `docs/audit-floutage-non-reversibilite.md` et l'ADR 0008). Les zones sont
+recadrées dans les bornes de l'image ; une zone hors image est ignorée.
+
+```json
+{
+  "masks": [
+    { "x": 100, "y": 200, "width": 300, "height": 80, "mode": "pixelate" },
+    { "x": 0, "y": 0, "width": 200, "height": 40, "mode": "black" }
+  ]
+}
+```
+
 ## Démo réelle (20 à 30 secondes)
 
 ```bash

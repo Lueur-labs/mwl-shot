@@ -31,6 +31,9 @@ pub struct CaptureOptions {
     pub display_id: Option<u32>,
     pub format: OutputFormat,
     pub quality: Option<u8>,
+    /// Zones à masquer de façon irréversible avant toute sortie (fichier,
+    /// retour base64 MCP, presse-papiers). Voir `crate::mask`.
+    pub masks: Vec<crate::mask::MaskZone>,
 }
 
 impl CaptureOptions {

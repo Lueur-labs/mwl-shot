@@ -405,7 +405,7 @@ impl WindowsCaptureProvider {
             // Le PNG (sans perte) est toujours écrit d'abord ; le JPEG demandé en
             // option est produit par transcodage (voir `encode::finalize_capture`).
             save_png(&final_bitmap, file)?;
-            finalize_capture(file.to_path_buf(), options.format, options.quality)
+            finalize_capture(file.to_path_buf(), options)
         })();
         com_uninit();
         result

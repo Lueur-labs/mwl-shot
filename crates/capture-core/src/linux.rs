@@ -218,7 +218,7 @@ fn finish(
     // Le PNG (sans perte) est toujours écrit d'abord ; le JPEG demandé en option
     // est produit par transcodage (voir `encode::finalize_capture`).
     write_png_rgba(file, width, height, rgba)?;
-    finalize_capture(file.to_path_buf(), options.format, options.quality)
+    finalize_capture(file.to_path_buf(), options)
 }
 
 fn clamp_to_i16(v: i64) -> i16 {

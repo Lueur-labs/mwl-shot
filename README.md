@@ -86,7 +86,7 @@ Appliqué **avant toute sortie** — aucun pixel d'origine conservé, données i
 Vraie vidéo d'écran : déclenchement MCP → capture → image retournée → fichier local.
 Rejouée en CI sur macOS (artifact `demo-mcp-ci` du workflow [`demo.yml`](.github/workflows/demo.yml)).
 
-> 🎥 La vidéo `.mov` n'est pas intégrée directement dans le README (GitHub ne lit pas les vidéos dans le markdown). Elle est publiée en artifact CI à chaque run du workflow `demo` (lancement manuel ou tag `v*`) et jointe aux releases GitHub. Voir la [dernière release](https://github.com/Lueur-labs/mwl-shot/releases/latest) pour la télécharger.
+> 🎥 La vidéo `.mov` n'est pas intégrée directement dans le README (GitHub ne lit pas les vidéos dans le markdown). Elle est publiée dans chaque **release GitHub** : [télécharger `demo-mcp-capture.mov`](https://github.com/Lueur-labs/mwl-shot/releases/latest/download/demo-mcp-capture.mov).
 
 ## 🖥️ Disponible sur macOS, Windows et Linux
 

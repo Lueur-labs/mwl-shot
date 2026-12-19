@@ -86,7 +86,7 @@ Applied **before any output** — no original pixel kept, data unrecoverable.
 Real screen recording: MCP trigger → capture → image returned → local file.
 Replayed in CI on macOS (artifact `demo-mcp-ci` from [`demo.yml`](.github/workflows/demo.yml)).
 
-> 🎥 The `.mov` video is not embedded directly in the README (GitHub doesn't render videos in markdown). It is published as a CI artifact on each `demo` workflow run (manual or `v*` tag) and attached to GitHub releases. See the [latest release](https://github.com/Lueur-labs/mwl-shot/releases/latest) to download it.
+> 🎥 The `.mov` video is not embedded directly in the README (GitHub doesn't render videos in markdown). It is published in every **GitHub release**: [download `demo-mcp-capture.mov`](https://github.com/Lueur-labs/mwl-shot/releases/latest/download/demo-mcp-capture.mov).
 
 ## 🖥️ Available on macOS, Windows and Linux
 

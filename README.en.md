@@ -70,7 +70,7 @@ mv capture-mcp /usr/local/bin/
 # 3. Ask the AI: "capture my screen"
 ```
 
-Release artifacts: `.dmg` (macOS), `.msi` (Windows), `capture-mcp` binaries (macOS/Windows/Linux).
+Release artifacts: `.dmg` (macOS), `.msi` (Windows), `.deb` + `.AppImage` (Linux), `capture-mcp` binaries (macOS/Windows/Linux), animated demo GIF.
 
 ## 🛡️ Irreversible zone masking
 

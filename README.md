@@ -70,7 +70,7 @@ mv capture-mcp /usr/local/bin/
 # 3. Demander à l'IA : « capture mon écran »
 ```
 
-Artefacts publiés par release : `.dmg` (macOS), `.msi` (Windows), binaires `capture-mcp` (macOS/Windows/Linux).
+Artefacts publiés par release : `.dmg` (macOS), `.msi` (Windows), `.deb` + `.AppImage` (Linux), binaires `capture-mcp` (macOS/Windows/Linux), GIF animé de la démo.
 
 ## 🛡️ Masquage irréversible de zones
 

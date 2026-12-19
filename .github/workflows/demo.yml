@@ -25,10 +25,19 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Démo réelle filmée (20 à 30 s)
         run: ./scripts/demo_mcp_capture.sh demo
+      - name: Convertir la vidéo en GIF animé (pour le README)
+        run: |
+          # GIF de 12 s max, 480 px de large, 12 fps — lisible directement dans GitHub
+          ffmpeg -y -i demo/demo-mcp-capture.mov \
+            -vf "fps=12,scale=480:-1:flags=lanczos" \
+            -t 12 \
+            demo/demo-mcp-capture.gif
+          rm -f demo/demo-mcp-capture.mov   # on ne publie que le GIF
+          ls -lh demo/
       - uses: actions/upload-artifact@v4
         with:
           name: demo-mcp-ci
           path: |
-            demo/demo-mcp-capture.mov
+            demo/demo-mcp-capture.gif
             demo/demo-image-renvoyee.png
             demo/demo-mcp-transcript.jsonl

@@ -21,7 +21,7 @@ Une vulnérabilité ne se signale pas en issue publique : voir [SECURITY.md](SEC
 Ouvrez une issue avec le template « Demande de fonctionnalité » en décrivant l'usage visé,
 pas seulement la solution technique.
 
-Les sept outils MCP exposés (voir le README) forment un contrat stable : une proposition qui
+Les huit outils MCP exposés (voir le README) forment un contrat stable : une proposition qui
 les modifie doit expliquer la compatibilité avec les clients existants (Claude Desktop, etc.).
 
 ## Proposer du code

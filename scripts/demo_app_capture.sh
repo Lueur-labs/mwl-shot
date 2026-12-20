@@ -47,16 +47,18 @@ EOF
 open -a TextEdit "$DOC" 2>/dev/null || echo "TextEdit indisponible, on filme le bureau"
 sleep 2
 
-echo "== lancement de mwl-shot (tray) =="
-"$APP_BIN" &
-APP_PID=$!
-sleep 4   # le temps que l'icône apparaisse dans la barre de menu
-
 # Résolution de l'écran pour viser l'icône tray (coin supérieur droit)
 screencapture -x /tmp/full.png
 W=$(sips -g pixelWidth /tmp/full.png | awk '/pixelWidth/{print $2}')
 H=$(sips -g pixelHeight /tmp/full.png | awk '/pixelHeight/{print $2}')
 BARRE_H=30   # hauteur de la barre de menu
+
+echo "== lancement de mwl-shot (tray) =="
+"$APP_BIN" &
+APP_PID=$!
+sleep 4   # le temps que l'icône apparaisse dans la barre de menu
+# debug : capture de la barre de menu pour voir si l'icône tray est là
+screencapture -x "$OUT_DIR/debug-menubar.png" -R0,0,"$W",40 2>/dev/null || true
 TRAY_X=$((W - 180))
 TRAY_Y=$((BARRE_H / 2))
 echo "écran ${W}x${H}, icône tray visée en ($TRAY_X,$TRAY_Y)"
@@ -69,7 +71,9 @@ sleep 2   # le temps que l'enregistrement démarre
 
 echo "== ouverture du menu tray de mwl-shot (clic sur l'icône) =="
 "$CLICLICK" "c:$TRAY_X,$TRAY_Y" || echo "clic tray KO"
-sleep 5   # le menu déroulant reste ouvert et visible dans la vidéo
+sleep 2
+screencapture -x "$OUT_DIR/debug-menu.png" -R$((W-420)),0,420,400 2>/dev/null || true
+sleep 3   # le menu déroulant reste ouvert et visible dans la vidéo
 
 echo "== choix du type de capture : « Capturer une sélection » (3e item du menu) =="
 # menu ancré sous l'icône : item n ≈ TRAY_Y + barre + n*22 px

@@ -178,10 +178,7 @@ fn options_from_settings(state: &AppState) -> CaptureOptions {
 /// `CAPTURE_DEFAULT_MODE`, sinon `screen`.
 fn resolve_mode_from_settings(state: &AppState) -> CaptureMode {
     let settings = read_settings(state);
-    settings
-        .default_mode
-        .parse()
-        .unwrap_or_default()
+    settings.default_mode.parse().unwrap_or_default()
 }
 
 #[tauri::command]

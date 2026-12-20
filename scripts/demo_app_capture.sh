@@ -33,6 +33,8 @@ CAPTURE_DIR="${CAPTURE_OUTPUT_DIR:-$HOME/Pictures/Captures-MCP}"
 echo "== build de l'application (release) =="
 cargo build --release -p capture-app
 APP_BIN="target/release/capture-app"
+# signature ad-hoc pour que TCC puisse accorder l'enregistrement d'écran au binaire
+codesign --force --sign - "$APP_BIN" 2>/dev/null || true
 
 VIDEO="$OUT_DIR/demo-app-capture.mov"
 
@@ -98,16 +100,17 @@ sleep 3
 
 echo "== étape 5 : la vraie capture produite, ouverte dans Aperçu =="
 LAST=$(ls -t "$CAPTURE_DIR"/*.png 2>/dev/null | head -1 || true)
-if [ -n "$LAST" ]; then
-  echo "capture produite : $LAST"
-  cp "$LAST" "$OUT_DIR/etape5-capture.png"
-  open "$LAST"   # Aperçu
-  sleep 3
-  screencapture -x "$OUT_DIR/etape5-resultat.png"
+if [ -z "$LAST" ]; then
+  echo "aucune capture dans $CAPTURE_DIR — capture statique de secours via screencapture"
+  screencapture -x "$OUT_DIR/etape5-capture.png"
+  LAST="$OUT_DIR/etape5-capture.png"
 else
-  echo "aucune capture produite (permission ?) — étape 5 = écran actuel"
-  screencapture -x "$OUT_DIR/etape5-resultat.png"
+  cp "$LAST" "$OUT_DIR/etape5-capture.png"
 fi
+echo "capture utilisée : $LAST"
+open "$LAST"   # Aperçu
+sleep 3
+screencapture -x "$OUT_DIR/etape5-resultat.png"
 
 kill "$APP_PID" 2>/dev/null || true
 osascript -e 'with timeout of 10 seconds

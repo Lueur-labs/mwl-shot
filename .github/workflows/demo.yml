@@ -32,17 +32,25 @@ jobs:
         run: brew install ffmpeg
       - name: Accorder les permissions TCC au runner (Accessibility + Enregistrement d'écran)
         run: |
+          DB="/Library/Application Support/com.apple.TCC/TCC.db"
+          NCOLS=$(sudo sqlite3 "$DB" "SELECT count(*) FROM pragma_table_info('access');")
+          echo "table access: $NCOLS colonnes"
+          grant() {
+            local service="$1" client="$2"
+            # 9 premières colonnes stables : service, client, client_type=0,
+            # auth_value=2 (autorisé), auth_reason=4, auth_version=1, csreq, flags, last_modified
+            local vals="'$service','$client',0,2,4,1,NULL,NULL,$(date +%s)"
+            for i in $(seq 10 "$NCOLS"); do vals="$vals,NULL"; done
+            sudo sqlite3 "$DB" "INSERT OR REPLACE INTO access VALUES($vals);"
+          }
           # Accessibility pour osascript (System Events : ouvrir le menu tray)
-          sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" \
-            "INSERT OR REPLACE INTO access VALUES('kTCCServiceAccessibility','/usr/bin/osascript',0,2,4,1,NULL,NULL,0,'UNUSED',NULL,0,$(date +%s));"
-          sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" \
-            "INSERT OR REPLACE INTO access VALUES('kTCCServiceAccessibility','com.apple.Terminal',0,2,4,1,NULL,NULL,0,'UNUSED',NULL,0,$(date +%s));"
+          grant kTCCServiceAccessibility /usr/bin/osascript
+          grant kTCCServiceAccessibility com.apple.Terminal
           # Enregistrement d'écran pour screencapture et l'app mwl-shot
-          sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" \
-            "INSERT OR REPLACE INTO access VALUES('kTCCServiceScreenCapture','/usr/sbin/screencapture',0,2,4,1,NULL,NULL,0,'UNUSED',NULL,0,$(date +%s));"
-          sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" \
-            "INSERT OR REPLACE INTO access VALUES('kTCCServiceScreenCapture','$(pwd)/target/release/capture-app',0,2,4,1,NULL,NULL,0,'UNUSED',NULL,0,$(date +%s));"
+          grant kTCCServiceScreenCapture /usr/sbin/screencapture
+          grant kTCCServiceScreenCapture "$(pwd)/target/release/capture-app"
           sudo killall tccd 2>/dev/null || true
+          sudo sqlite3 "$DB" "SELECT service, client, auth_value FROM access WHERE service IN ('kTCCServiceAccessibility','kTCCServiceScreenCapture');"
       - name: Démo réelle de l'app filmée sur le runner (20 à 30 s)
         run: ./scripts/demo_app_capture.sh demo
       - name: Convertir la vidéo en GIF animé (pour le README)

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Démo réelle de l'APPLICATION mwl-shot (20 à 30 s), macOS uniquement :
 # lance l'app (icône tray « mwl-shot » dans la barre de menu), ouvre un document
-# derrière, filme l'écran pendant qu'on ouvre le menu de l'app et qu'on choisit
-# le type de capture (écran / fenêtre / sélection).
+# derrière, filme l'écran pendant qu'on ouvre le menu de l'app (clic souris sur
+# l'icône tray via cliclick) et qu'on choisit le type de capture
+# (écran / fenêtre / sélection).
 # Produit une vraie vidéo .mov tournée sur le runner, pas une maquette.
 #
 # Le workflow rogne ensuite la vidéo sur le coin supérieur droit
@@ -25,14 +26,16 @@ if ! [[ "$DUREE" =~ ^[0-9]+$ ]] || [ "$DUREE" -lt 20 ] || [ "$DUREE" -gt 30 ]; t
 fi
 mkdir -p "$OUT_DIR"
 
+CLICLICK="$(brew --prefix)/bin/cliclick"
+
 echo "== build de l'application (release) =="
 cargo build --release -p capture-app
 APP_BIN="target/release/capture-app"
 
 VIDEO="$OUT_DIR/demo-app-capture.mov"
 
-# Contenu visuel derrière l'app : un document texte ouvert dans TextEdit.
-# On passe par `open` (pas d'Apple Event) pour éviter la boîte de permission Automation.
+# Contenu visuel derrière l'app : un document texte ouvert dans TextEdit
+# (`open`, pas d'Apple Event, pour éviter la boîte de permission Automation).
 DOC="$OUT_DIR/demo.txt"
 cat > "$DOC" <<'EOF'
 Démo mwl-shot — capture d'écran depuis la barre de menu.
@@ -49,50 +52,28 @@ echo "== lancement de mwl-shot (tray) =="
 APP_PID=$!
 sleep 4   # le temps que l'icône apparaisse dans la barre de menu
 
+# Résolution de l'écran pour viser l'icône tray (coin supérieur droit)
+screencapture -x /tmp/full.png
+W=$(sips -g pixelWidth /tmp/full.png | awk '/pixelWidth/{print $2}')
+H=$(sips -g pixelHeight /tmp/full.png | awk '/pixelHeight/{print $2}')
+BARRE_H=30   # hauteur de la barre de menu
+TRAY_X=$((W - 180))
+TRAY_Y=$((BARRE_H / 2))
+echo "écran ${W}x${H}, icône tray visée en ($TRAY_X,$TRAY_Y)"
+
 echo "== enregistrement de l'écran pendant ${DUREE}s (${VIDEO}) =="
 # -v : vidéo .mov ; -T : durée bornée ; -x : pas de bip sonore
 screencapture -v -x -T "$DUREE" "$VIDEO" &
 REC_PID=$!
 sleep 2   # le temps que l'enregistrement démarre
 
-echo "== ouverture du menu tray de mwl-shot =="
-# System Events nécessite la permission Accessibility ; on borne le timeout
-# et on ne bloque pas la démo si le clic échoue (la vidéo continue de tourner).
-osascript <<'APPLESCRIPT' || echo "ouverture du menu tray KO (voir log)"
-with timeout of 20 seconds
-    tell application "System Events"
-        tell process "SystemUIServer"
-            set itemNames to name of every menu bar item of menu bar 1
-            log "menu bar items: " & (itemNames as string)
-            set targetIndex to 0
-            repeat with i from 1 to count of itemNames
-                if (item i of itemNames) contains "mwl" then set targetIndex to i
-            end repeat
-            if targetIndex is 0 then set targetIndex to count of itemNames
-            log "clic sur menu bar item #" & targetIndex
-            click menu bar item targetIndex of menu bar 1
-        end tell
-    end tell
-end timeout
-APPLESCRIPT
+echo "== ouverture du menu tray de mwl-shot (clic sur l'icône) =="
+"$CLICLICK" "c:$TRAY_X,$TRAY_Y" || echo "clic tray KO"
 sleep 5   # le menu déroulant reste ouvert et visible dans la vidéo
 
-echo "== choix du type de capture : « Capturer une sélection » =="
-osascript <<'APPLESCRIPT' || echo "clic sur le menu item KO (fallback Échap)"
-with timeout of 20 seconds
-    tell application "System Events"
-        tell process "SystemUIServer"
-            set mb to menu bar 1
-            set targetIndex to 0
-            repeat with i from 1 to count of menu bar items of mb
-                if (name of menu bar item i of mb) contains "mwl" then set targetIndex to i
-            end repeat
-            if targetIndex is 0 then set targetIndex to count of menu bar items of mb
-            click menu item "Capturer une sélection" of menu 1 of menu bar item targetIndex of mb
-        end tell
-    end tell
-end timeout
-APPLESCRIPT
+echo "== choix du type de capture : « Capturer une sélection » (3e item du menu) =="
+# menu ancré sous l'icône : item n ≈ TRAY_Y + barre + n*22 px
+"$CLICLICK" "c:$TRAY_X,$((TRAY_Y + BARRE_H + 3 * 22))" || echo "clic menu item KO"
 sleep 6   # la sélection interactive (screencapture -i) ou le menu reste visible
 
 echo "== fermeture (Échap) et quitter =="

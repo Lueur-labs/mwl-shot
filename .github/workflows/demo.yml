@@ -29,7 +29,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Installer ffmpeg
-        run: brew install ffmpeg
+        run: brew install ffmpeg cliclick
       - name: Accorder les permissions TCC au runner (Accessibility + Enregistrement d'écran)
         run: |
           DB="/Library/Application Support/com.apple.TCC/TCC.db"
@@ -46,6 +46,7 @@ jobs:
           # Accessibility pour osascript (System Events : ouvrir le menu tray)
           grant kTCCServiceAccessibility /usr/bin/osascript
           grant kTCCServiceAccessibility com.apple.Terminal
+          grant kTCCServiceAccessibility "$(brew --prefix)/bin/cliclick" 
           # Enregistrement d'écran pour screencapture et l'app mwl-shot
           grant kTCCServiceScreenCapture /usr/sbin/screencapture
           grant kTCCServiceScreenCapture "$(pwd)/target/release/capture-app"

@@ -77,21 +77,11 @@ Artefacts publiés par release : `.dmg` (macOS), `.msi` (Windows), `.deb` + `.Ap
 Paramètre `masks` sur les 4 outils de capture image : `pixelate` (mosaïque 16 px) ou `black` (noir opaque).
 Appliqué **avant toute sortie** — aucun pixel d'origine conservé, données irrécupérables.
 
-## 🎬 Démo réelle (20–30 s)
+## 🎬 Demo
 
 <p align="center">
-  <img src="mockups/overlay-capture.png" alt="Capture d'écran générée par mwl-shot" width="480" />
+  <img src="docs/demo-mcp-capture.gif" alt="Démo mwl-shot : capture d'écran envoyée à une IA via MCP" width="480" />
 </p>
-
-**mwl-shot en action** : une IA demande « capture mon écran », le serveur MCP déclenche la capture localement, renvoie l'image en base64 et l'enregistre sur le disque — le tout sans aucun appel réseau.
-
-Un **GIF animé** de ce flux complet (20–30 s, filmé en conditions réelles sur macOS) est généré en CI par le workflow [`demo.yml`](.github/workflows/demo.yml) et publié dans chaque release GitHub :
-
-```text
-releases/latest/download/demo-mcp-capture.gif
-```
-
-Pour le rejouer vous-même sur macOS : `./scripts/demo_mcp_capture.sh`
 
 ## 🖥️ Disponible sur macOS, Windows et Linux
 

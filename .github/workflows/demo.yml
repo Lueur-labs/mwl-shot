@@ -5,6 +5,11 @@ on:
   push:
     tags:
       - 'v*'
+  pull_request:
+    paths:
+      - 'scripts/demo_app_capture.sh'
+      - '.github/workflows/demo.yml'
+      - 'crates/capture-app/**'
 
 permissions:
   contents: read
@@ -23,21 +28,67 @@ jobs:
           git checkout FETCH_HEAD
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Démo réelle filmée (20 à 30 s)
-        run: ./scripts/demo_mcp_capture.sh demo
-      - name: Convertir la vidéo en GIF animé (pour le README)
+      - name: Installer ffmpeg et cliclick
+        run: brew install ffmpeg cliclick
+      - name: Accorder les permissions TCC au runner (Accessibility + Enregistrement d'écran)
         run: |
-          # GIF de 12 s max, 480 px de large, 12 fps — lisible directement dans GitHub
-          ffmpeg -y -i demo/demo-mcp-capture.mov \
-            -vf "fps=12,scale=480:-1:flags=lanczos" \
-            -t 12 \
-            demo/demo-mcp-capture.gif
-          rm -f demo/demo-mcp-capture.mov   # on ne publie que le GIF
-          ls -lh demo/
+          DB="/Library/Application Support/com.apple.TCC/TCC.db"
+          NCOLS=$(sudo sqlite3 "$DB" "SELECT count(*) FROM pragma_table_info('access');")
+          echo "table access: $NCOLS colonnes"
+          grant() {
+            local service="$1" client="$2"
+            local vals="'$service','$client',0,2,4,1,NULL,NULL,$(date +%s)"
+            for i in $(seq 10 "$NCOLS"); do vals="$vals,NULL"; done
+            sudo sqlite3 "$DB" "INSERT OR REPLACE INTO access VALUES($vals);"
+          }
+          # Accessibility pour osascript et cliclick (System Events / clics souris)
+          grant kTCCServiceAccessibility /usr/bin/osascript
+          grant kTCCServiceAccessibility com.apple.Terminal
+          grant kTCCServiceAccessibility "$(brew --prefix)/bin/cliclick"
+          # Enregistrement d'écran pour screencapture et l'app mwl-shot
+          grant kTCCServiceScreenCapture /usr/sbin/screencapture
+          grant kTCCServiceScreenCapture "$(pwd)/target/release/capture-app"
+          sudo killall tccd 2>/dev/null || true
+      - name: Démo réelle de l'app sur le runner (captures PNG + vidéo)
+        run: ./scripts/demo_app_capture.sh demo
+      - name: Assembler le GIF de démo depuis les vraies captures du runner
+        run: |
+          cd demo
+          # étapes 1-2 : on rogne le coin supérieur droit (barre de menu + menu tray)
+          for n in 1 2; do
+            src=$(ls etape${n}-*.png | grep -v -- "-capture" | head -1)
+            ffmpeg -y -loglevel error -i "$src" \
+              -vf "crop=440:420:iw-440:0,scale=480:360:force_original_aspect_ratio=decrease,pad=480:360:(ow-iw)/2:(oh-ih)/2:color=0x111111" \
+              "etape${n}.png"
+          done
+          # étapes 3-5 : plein écran
+          for n in 3 4 5; do
+            src=$(ls etape${n}-*.png | grep -v -- "-capture" | head -1)
+            ffmpeg -y -loglevel error -i "$src" \
+              -vf "scale=480:360:force_original_aspect_ratio=decrease,pad=480:360:(ow-iw)/2:(oh-ih)/2:color=0x111111" \
+              "etape${n}.png"
+          done
+          cat > concat.txt <<'EOF'
+          file 'etape1.png'
+          duration 2
+          file 'etape2.png'
+          duration 3
+          file 'etape3.png'
+          duration 2
+          file 'etape4.png'
+          duration 2
+          file 'etape5.png'
+          duration 3
+          file 'etape5.png'
+          EOF
+          ffmpeg -y -loglevel error -f concat -safe 0 -i concat.txt \
+            -vf "fps=6,split[s0][s1];[s0]palettegen=max_colors=96[p];[s1][p]paletteuse=dither=bayer" \
+            -loop 0 demo-mcp-capture.gif
+          ls -lh demo-mcp-capture.gif
       - uses: actions/upload-artifact@v4
         with:
           name: demo-mcp-ci
           path: |
             demo/demo-mcp-capture.gif
-            demo/demo-image-renvoyee.png
-            demo/demo-mcp-transcript.jsonl
+            demo/demo-app-capture.mov
+            demo/etape*.png

@@ -82,7 +82,8 @@ jobs:
           file 'etape5.png'
           EOF
           ffmpeg -y -loglevel error -f concat -safe 0 -i concat.txt \
-            -vf "fps=12,format=rgb24" -loop 0 demo-mcp-capture.gif
+            -vf "fps=6,split[s0][s1];[s0]palettegen=max_colors=96[p];[s1][p]paletteuse=dither=bayer" \
+            -loop 0 demo-mcp-capture.gif
           ls -lh demo-mcp-capture.gif
       - uses: actions/upload-artifact@v4
         with:

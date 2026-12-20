@@ -91,7 +91,7 @@ Applied **before any output** — no original pixel kept, data unrecoverable.
 | 🪟 **Windows** (x86_64) | WGC (crate `windows`) |
 | 🐧 **Linux** (x86_64) | Pure Rust: X11 (`x11rb`) + Wayland wlroots |
 
-The Tauri app lives in the menu bar (tray) on all three OSes: global shortcut **⌘⇧4** (macOS) / **Ctrl+⇧+4** (Windows, Linux), thumbnails of the 5 latest captures, automatic clipboard copy, unified settings panel.
+The Tauri app lives in the menu bar (tray) on all three OSes: global shortcut **⌘⇧4** (macOS) / **Ctrl+⇧+4** (Windows, Linux), thumbnails of the 5 latest captures, automatic clipboard copy, unified settings panel (output folder, PNG/JPEG format with adjustable quality, default capture mode).
 
 ## 🏢 For businesses
 

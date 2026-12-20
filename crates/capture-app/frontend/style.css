@@ -67,6 +67,20 @@ h1 {
   outline-offset: -1px;
 }
 
+.field input[readonly] {
+  background: #ececf0;
+  color: #6e6e73;
+  cursor: default;
+}
+
+.field input[type="range"] {
+  padding: 0;
+  border: none;
+  background: transparent;
+  accent-color: #0a84ff;
+  cursor: pointer;
+}
+
 .field select:disabled {
   background: #ececf0;
   color: #6e6e73;
@@ -149,6 +163,16 @@ h1 {
     background: #2c2c2e;
     border-color: #48484a;
     color: inherit;
+  }
+
+  .field input[readonly] {
+    background: #232325;
+    color: #98989d;
+  }
+
+  .field input[type="range"] {
+    background: transparent;
+    border: none;
   }
 
   .field select:disabled {

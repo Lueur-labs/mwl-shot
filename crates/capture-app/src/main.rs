@@ -6,8 +6,8 @@ use base64::Engine;
 use capture_core::output::default_output_dir as core_default_output_dir;
 use capture_core::provider::CaptureError;
 use capture_core::{
-    provider_for, resolve_default_mode, CaptureMode, CaptureOptions, CaptureProvider,
-    CaptureResult, DisplayInfo, Rect, WindowInfo,
+    provider_for, CaptureMode, CaptureOptions, CaptureProvider, CaptureResult, DisplayInfo,
+    OutputFormat, Rect, WindowInfo,
 };
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -118,16 +118,21 @@ fn capture_with_mode(
 
 /// Réglages de l'application, persistés dans un fichier JSON lisible.
 ///
-/// Tous les réglages (dossier de sortie, format, raccourci) sont réunis ici :
-/// le panneau de réglages les affiche en une seule liste, sans sous-menu.
+/// Tous les réglages (dossier de sortie, format, qualité, mode par défaut,
+/// raccourci) sont réunis ici : le panneau de réglages les affiche en une
+/// seule liste, sans sous-menu.
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(default)]
 struct AppSettings {
     /// Dossier de sortie ; chaîne vide = dossier par défaut (~/Pictures/Captures-MCP).
     output_dir: String,
-    /// Format de sortie ; seul PNG (sans perte) est proposé.
+    /// Format de sortie : `png` (sans perte, défaut) ou `jpeg` (avec perte, plus léger).
     format: String,
-    /// Raccourci clavier affiché pour déclencher la capture.
+    /// Qualité JPEG (1..=100), utilisée quand `format` vaut `jpeg`.
+    quality: u8,
+    /// Mode de capture lancé par défaut (écran, fenêtre ou sélection).
+    default_mode: String,
+    /// Raccourci clavier affiché pour déclencher la capture (lecture seule).
     shortcut: String,
 }
 
@@ -136,6 +141,8 @@ impl Default for AppSettings {
         Self {
             output_dir: String::new(),
             format: "png".to_string(),
+            quality: 80,
+            default_mode: "screen".to_string(),
             shortcut: "⇧⌘4".to_string(),
         }
     }
@@ -156,11 +163,25 @@ fn options_from_settings(state: &AppState) -> CaptureOptions {
     } else {
         Some(settings.output_dir)
     };
+    let format = OutputFormat::parse(&settings.format).unwrap_or_default();
     CaptureOptions {
         output_dir,
         display_id: None,
+        format,
+        quality: Some(settings.quality),
         ..Default::default()
     }
+}
+
+/// Résout le mode de capture par défaut : d'abord depuis les réglages
+/// enregistrés (`default_mode`), sinon via la variable d'environnement
+/// `CAPTURE_DEFAULT_MODE`, sinon `screen`.
+fn resolve_mode_from_settings(state: &AppState) -> CaptureMode {
+    let settings = read_settings(state);
+    settings
+        .default_mode
+        .parse()
+        .unwrap_or_default()
 }
 
 #[tauri::command]
@@ -189,8 +210,11 @@ fn merge_settings_json(path: &std::path::Path, nouveau: &serde_json::Value) -> R
 
 #[tauri::command]
 fn save_settings(state: State<'_, AppState>, settings: AppSettings) -> Result<(), String> {
-    if settings.format != "png" {
-        return Err("format non pris en charge : seul le PNG (sans perte) est proposé".to_string());
+    if OutputFormat::parse(&settings.format).is_none() {
+        return Err(format!(
+            "format non pris en charge : {} (attendu : png ou jpeg)",
+            settings.format
+        ));
     }
     let valeur = serde_json::to_value(&settings).map_err(|e| e.to_string())?;
     merge_settings_json(&state.settings_path, &valeur)
@@ -268,7 +292,8 @@ fn list_displays(state: State<'_, AppState>) -> Result<Vec<DisplayInfo>, String>
 fn declencher_capture(app: &AppHandle) {
     if let Some(state) = app.try_state::<AppState>() {
         let options = options_from_settings(&state);
-        match state.provider.capture_full_screen(&options) {
+        let mode = resolve_mode_from_settings(&state);
+        match capture_with_mode(state.provider.as_ref(), mode, &options) {
             Ok(result) => {
                 eprintln!("capture enregistrée : {}", result.file_path);
                 refresh_tray_menu(app, &i18n::I18n::load());
@@ -295,7 +320,8 @@ fn recent_captures(limit: usize) -> Vec<std::path::PathBuf> {
                 .filter(|entry| {
                     let name = entry.file_name();
                     let name = name.to_string_lossy();
-                    name.starts_with("capture-") && name.ends_with(".png")
+                    name.starts_with("capture-")
+                        && (name.ends_with(".png") || name.ends_with(".jpg"))
                 })
                 .filter_map(|entry| {
                     let modified = entry.metadata().ok()?.modified().ok()?;
@@ -350,7 +376,7 @@ fn build_menu(
         .unwrap_or(false);
     let default_mode = app
         .try_state::<AppState>()
-        .map(|state| state.default_mode)
+        .map(|state| resolve_mode_from_settings(&state))
         .unwrap_or_default();
     let capture_key = match default_mode {
         CaptureMode::Screen => "tray.capture",
@@ -458,7 +484,7 @@ fn open_settings_window(app: &AppHandle, i18n: &i18n::I18n) {
     }
     let _ = WebviewWindowBuilder::new(app, "settings", WebviewUrl::App("index.html".into()))
         .title(i18n.t("settings.title"))
-        .inner_size(460.0, 380.0)
+        .inner_size(460.0, 520.0)
         .resizable(false)
         .build();
 }
@@ -479,7 +505,8 @@ fn build_tray(
             "capture" => {
                 if let Some(state) = app.try_state::<AppState>() {
                     let options = options_from_settings(&state);
-                    match capture_with_mode(state.provider.as_ref(), state.default_mode, &options) {
+                    let mode = resolve_mode_from_settings(&state);
+                    match capture_with_mode(state.provider.as_ref(), mode, &options) {
                         Ok(result) => {
                             eprintln!(
                                 "{}",
@@ -633,7 +660,9 @@ fn main() {
             std::process::exit(1);
         }
     };
-    let default_mode = resolve_default_mode();
+    // Mode par défaut lu depuis la variable d'environnement au démarrage ;
+    // il sera re-lu depuis les réglages à chaque reconstruction du menu.
+    let default_mode = capture_core::resolve_default_mode();
 
     let i18n_setup = i18n.clone();
     tauri::Builder::default()

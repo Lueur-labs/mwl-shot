@@ -56,14 +56,14 @@ jobs:
           cd demo
           # étapes 1-2 : on rogne le coin supérieur droit (barre de menu + menu tray)
           for n in 1 2; do
-            src=$(ls etape${n}-*.png)
+            src=$(ls etape${n}-*.png | grep -v -- "-capture" | head -1)
             ffmpeg -y -loglevel error -i "$src" \
               -vf "crop=440:420:iw-440:0,scale=480:360:force_original_aspect_ratio=decrease,pad=480:360:(ow-iw)/2:(oh-ih)/2:color=0x111111" \
               "etape${n}.png"
           done
           # étapes 3-5 : plein écran
           for n in 3 4 5; do
-            src=$(ls etape${n}-*.png)
+            src=$(ls etape${n}-*.png | grep -v -- "-capture" | head -1)
             ffmpeg -y -loglevel error -i "$src" \
               -vf "scale=480:360:force_original_aspect_ratio=decrease,pad=480:360:(ow-iw)/2:(oh-ih)/2:color=0x111111" \
               "etape${n}.png"

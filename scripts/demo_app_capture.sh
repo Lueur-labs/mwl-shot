@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Démo réelle de l'APPLICATION mwl-shot (20 à 30 s), macOS uniquement :
-# lance l'app (icône tray « mwl-shot » dans la barre de menu), ouvre un document
-# derrière, filme l'écran pendant qu'on ouvre le menu de l'app (clic souris sur
-# l'icône tray via cliclick) et qu'on choisit le type de capture
-# (écran / fenêtre / sélection).
-# Produit une vraie vidéo .mov tournée sur le runner, pas une maquette.
-#
-# Le workflow rogne ensuite la vidéo sur le coin supérieur droit
-# (barre de menu + menu tray) pour produire le GIF du README.
+# Démo réelle de l'APPLICATION mwl-shot, macOS uniquement (runner CI) :
+# lance l'app (icône tray « mwl-shot »), ouvre un document derrière, puis
+# capture chaque étape en PNG SUR LE RUNNER :
+#   1. bureau + icône tray mwl-shot dans la barre de menu
+#   2. menu tray ouvert : « Capturer l'écran / la fenêtre au premier plan / une sélection »
+#   3. voile de la sélection interactive (screencapture -i)
+#   4. zone tracée à la souris
+#   5. la vraie capture PNG produite, ouverte dans Aperçu
+# + une vidéo .mov de l'écran pendant toute la démo.
+# Le workflow assemble le GIF du README à partir de ces images.
 # Usage : ./scripts/demo_app_capture.sh [dossier-sortie]   (défaut : demo/)
 set -euo pipefail
 
@@ -19,7 +20,7 @@ if ! command -v screencapture >/dev/null 2>&1; then
 fi
 
 OUT_DIR="${1:-demo}"
-DUREE="${DEMO_DURATION_SECONDS:-25}"   # durée de la vidéo, bornée entre 20 et 30 s
+DUREE="${DEMO_DURATION_SECONDS:-25}"
 if ! [[ "$DUREE" =~ ^[0-9]+$ ]] || [ "$DUREE" -lt 20 ] || [ "$DUREE" -gt 30 ]; then
   echo "DEMO_DURATION_SECONDS doit être un entier entre 20 et 30 (reçu : $DUREE)." >&2
   exit 1
@@ -27,6 +28,7 @@ fi
 mkdir -p "$OUT_DIR"
 
 CLICLICK="$(brew --prefix)/bin/cliclick"
+CAPTURE_DIR="${CAPTURE_OUTPUT_DIR:-$HOME/Pictures/Captures-MCP}"
 
 echo "== build de l'application (release) =="
 cargo build --release -p capture-app
@@ -51,40 +53,62 @@ sleep 2
 screencapture -x /tmp/full.png
 W=$(sips -g pixelWidth /tmp/full.png | awk '/pixelWidth/{print $2}')
 H=$(sips -g pixelHeight /tmp/full.png | awk '/pixelHeight/{print $2}')
-BARRE_H=30   # hauteur de la barre de menu
+BARRE_H=30
+TRAY_X=$((W - 180))
+TRAY_Y=$((BARRE_H / 2))
+echo "écran ${W}x${H}, icône tray visée en ($TRAY_X,$TRAY_Y)"
 
 echo "== lancement de mwl-shot (tray) =="
 "$APP_BIN" &
 APP_PID=$!
 sleep 4   # le temps que l'icône apparaisse dans la barre de menu
-# debug : capture de la barre de menu pour voir si l'icône tray est là
-screencapture -x "$OUT_DIR/debug-menubar.png" -R0,0,"$W",40 2>/dev/null || true
-TRAY_X=$((W - 180))
-TRAY_Y=$((BARRE_H / 2))
-echo "écran ${W}x${H}, icône tray visée en ($TRAY_X,$TRAY_Y)"
 
-echo "== enregistrement de l'écran pendant ${DUREE}s (${VIDEO}) =="
-# -v : vidéo .mov ; -T : durée bornée ; -x : pas de bip sonore
+echo "== étape 1 : bureau + icône tray =="
+screencapture -x "$OUT_DIR/etape1-bureau.png"
+
+echo "== enregistrement vidéo de l'écran pendant ${DUREE}s =="
 screencapture -v -x -T "$DUREE" "$VIDEO" &
 REC_PID=$!
-sleep 2   # le temps que l'enregistrement démarre
-
-echo "== ouverture du menu tray de mwl-shot (clic sur l'icône) =="
-"$CLICLICK" "c:$TRAY_X,$TRAY_Y" || echo "clic tray KO"
 sleep 2
-screencapture -x "$OUT_DIR/debug-menu.png" -R$((W-420)),0,420,400 2>/dev/null || true
-sleep 3   # le menu déroulant reste ouvert et visible dans la vidéo
 
-echo "== choix du type de capture : « Capturer une sélection » (3e item du menu) =="
-# menu ancré sous l'icône : item n ≈ TRAY_Y + barre + n*22 px
+echo "== étape 2 : menu tray ouvert (clic sur l'icône mwl-shot) =="
+"$CLICLICK" "c:$TRAY_X,$TRAY_Y" || echo "clic tray KO"
+sleep 3   # le menu déroulant reste ouvert
+screencapture -x "$OUT_DIR/etape2-menu.png"
+
+echo "== étape 3 : choix « Capturer une sélection » (3e item) -> voile screencapture -i =="
 "$CLICLICK" "c:$TRAY_X,$((TRAY_Y + BARRE_H + 3 * 22))" || echo "clic menu item KO"
-sleep 6   # la sélection interactive (screencapture -i) ou le menu reste visible
+sleep 3
+screencapture -x "$OUT_DIR/etape3-voile.png"
 
-echo "== fermeture (Échap) et quitter =="
-osascript -e 'with timeout of 10 seconds
-    tell application "System Events" to key code 53
-end timeout' || true   # Échap
+echo "== étape 4 : trace une zone à la souris =="
+"$CLICLICK" "dd:300,300" || true
+sleep 0.5
+"$CLICLICK" "m:720,520" || true
 sleep 1
+"$CLICLICK" "du:720,520" || true
+sleep 1
+screencapture -x "$OUT_DIR/etape4-zone.png"
+
+echo "== validation de la sélection (Entrée) =="
+osascript -e 'with timeout of 10 seconds
+    tell application "System Events" to key code 36
+end timeout' || true
+sleep 3
+
+echo "== étape 5 : la vraie capture produite, ouverte dans Aperçu =="
+LAST=$(ls -t "$CAPTURE_DIR"/*.png 2>/dev/null | head -1 || true)
+if [ -n "$LAST" ]; then
+  echo "capture produite : $LAST"
+  cp "$LAST" "$OUT_DIR/etape5-capture.png"
+  open "$LAST"   # Aperçu
+  sleep 3
+  screencapture -x "$OUT_DIR/etape5-resultat.png"
+else
+  echo "aucune capture produite (permission ?) — étape 5 = écran actuel"
+  screencapture -x "$OUT_DIR/etape5-resultat.png"
+fi
+
 kill "$APP_PID" 2>/dev/null || true
 osascript -e 'with timeout of 10 seconds
     tell application "TextEdit" to quit
@@ -92,4 +116,4 @@ end timeout' 2>/dev/null || true
 
 echo "== attente de la fin de l'enregistrement =="
 wait "$REC_PID" || true
-ls -lh "$VIDEO"
+ls -lh "$OUT_DIR"

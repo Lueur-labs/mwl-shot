@@ -20,20 +20,39 @@
           <p class="hint" id="output-dir-hint"></p>
         </section>
         <section class="row">
-          <label for="format">Format</label>
+          <label for="format">Format de sortie</label>
           <div class="field">
-            <select id="format" name="format" disabled>
+            <select id="format" name="format">
               <option value="png">PNG (sans perte)</option>
+              <option value="jpeg">JPEG (avec perte, plus léger)</option>
             </select>
           </div>
-          <p class="hint">PNG est le seul format proposé : aucune perte, aucune recompression.</p>
+          <p class="hint">PNG : aucune perte, recommandé pour la confidentialité. JPEG : fichier plus léger, qualité réglable ci-dessous.</p>
+        </section>
+        <section class="row" id="quality-row" hidden>
+          <label for="quality">Qualité JPEG <span id="quality-value">80</span></label>
+          <div class="field">
+            <input id="quality" name="quality" type="range" min="1" max="100" step="1" value="80" />
+          </div>
+          <p class="hint">1 = très compressé, 100 = qualité maximale. 80 est un bon compromis.</p>
+        </section>
+        <section class="row">
+          <label for="default-mode">Mode de capture par défaut</label>
+          <div class="field">
+            <select id="default-mode" name="default_mode">
+              <option value="screen">Écran complet</option>
+              <option value="window">Fenêtre au premier plan</option>
+              <option value="selection">Sélection interactive</option>
+            </select>
+          </div>
+          <p class="hint">Définit ce que fait le raccourci clavier global et l'item du menu tray.</p>
         </section>
         <section class="row">
           <label for="shortcut">Raccourci clavier</label>
           <div class="field">
-            <input id="shortcut" name="shortcut" type="text" autocomplete="off" placeholder="ex. ⇧⌘4" />
+            <input id="shortcut" name="shortcut" type="text" readonly />
           </div>
-          <p class="hint">Raccourci affiché pour la capture depuis la barre de menu.</p>
+          <p class="hint">Raccourci global configuré au lancement de l'application (⌘⇧4 sur macOS, Ctrl+⇧+4 sur Windows et Linux).</p>
         </section>
         <div class="actions">
           <button type="submit" id="save">Enregistrer</button>

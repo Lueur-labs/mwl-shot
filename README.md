@@ -91,7 +91,7 @@ Appliqué **avant toute sortie** — aucun pixel d'origine conservé, données i
 | 🪟 **Windows** (x86_64) | WGC (crate `windows`) |
 | 🐧 **Linux** (x86_64) | Pur Rust : X11 (`x11rb`) + Wayland wlroots |
 
-L'app Tauri vit dans la barre de menu (tray) sur les trois OS : raccourci global **⌘⇧4** (macOS) / **Ctrl+⇧+4** (Windows, Linux), miniatures des 5 dernières captures, copie auto presse-papiers, panneau de réglages unifié.
+L'app Tauri vit dans la barre de menu (tray) sur les trois OS : raccourci global **⌘⇧4** (macOS) / **Ctrl+⇧+4** (Windows, Linux), miniatures des 5 dernières captures, copie auto presse-papiers, panneau de réglages unifié (dossier de sortie, format PNG/JPEG avec qualité réglable, mode de capture par défaut).
 
 ## 🏢 Pour les entreprises
 

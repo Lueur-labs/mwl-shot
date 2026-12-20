@@ -28,6 +28,21 @@ jobs:
           git checkout FETCH_HEAD
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - name: Installer ffmpeg
+        run: brew install ffmpeg
+      - name: Accorder les permissions TCC au runner (Accessibility + Enregistrement d'écran)
+        run: |
+          # Accessibility pour osascript (System Events : ouvrir le menu tray)
+          sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" \
+            "INSERT OR REPLACE INTO access VALUES('kTCCServiceAccessibility','/usr/bin/osascript',0,2,4,1,NULL,NULL,0,'UNUSED',NULL,0,$(date +%s));"
+          sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" \
+            "INSERT OR REPLACE INTO access VALUES('kTCCServiceAccessibility','com.apple.Terminal',0,2,4,1,NULL,NULL,0,'UNUSED',NULL,0,$(date +%s));"
+          # Enregistrement d'écran pour screencapture et l'app mwl-shot
+          sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" \
+            "INSERT OR REPLACE INTO access VALUES('kTCCServiceScreenCapture','/usr/sbin/screencapture',0,2,4,1,NULL,NULL,0,'UNUSED',NULL,0,$(date +%s));"
+          sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" \
+            "INSERT OR REPLACE INTO access VALUES('kTCCServiceScreenCapture','$(pwd)/target/release/capture-app',0,2,4,1,NULL,NULL,0,'UNUSED',NULL,0,$(date +%s));"
+          sudo killall tccd 2>/dev/null || true
       - name: Démo réelle de l'app filmée sur le runner (20 à 30 s)
         run: ./scripts/demo_app_capture.sh demo
       - name: Convertir la vidéo en GIF animé (pour le README)

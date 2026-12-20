@@ -51,6 +51,8 @@ jobs:
           grant kTCCServiceScreenCapture "$(pwd)/target/release/capture-app"
           sudo killall tccd 2>/dev/null || true
           sudo sqlite3 "$DB" "SELECT service, client, auth_value FROM access WHERE service IN ('kTCCServiceAccessibility','kTCCServiceScreenCapture');"
+      - name: Probe des interactions GUI disponibles sur le runner
+        run: ./scripts/demo_probe.sh
       - name: Démo réelle de l'app filmée sur le runner (20 à 30 s)
         run: ./scripts/demo_app_capture.sh demo
       - name: Convertir la vidéo en GIF animé (pour le README)
